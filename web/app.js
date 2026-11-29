@@ -85,6 +85,7 @@ const homeView = () => {
     <div class="hhead"><h1>أهلاً أحمد</h1><button class="themebtn" data-act="theme" aria-label="الوضع">${ic(window.__theme === 'dark' ? 'sun' : 'moon', 20)}</button></div>
     <div class="row-top">
       <div class="wallet ${S.wallet < 0 && reveal ? 'neg' : ''}" data-act="walletTap" style="flex:1">
+        <img class="wm" src="moto.png" alt="" draggable="false">
         <div class="lbl">الي في المحفظة</div>
         <div class="amt">${reveal ? money(S.wallet) : '*****'}<small>ج.م</small></div>
         <div class="hint">صرفت النهاردة ${reveal ? money(todayTotal()) : '***'} ج.م · دوس مرتين</div>
@@ -92,7 +93,6 @@ const homeView = () => {
       </div>
       <button class="plus" data-act="plus" aria-label="إضافة">${ic('plus', 28)}<span>إضافة</span></button>
     </div>
-    <img class="moto" src="moto.png" alt="" draggable="false">
     <div class="sectitle">اختار القسم</div>
     <div class="cats">${Object.entries(CATS).map(([id, c]) => `<button class="cat ${c.cls}" data-act="cat" data-id="${id}"><div class="ic">${ic(c.ic)}</div><div><b>${c.name}</b><br><span>${c.hint}</span></div></button>`).join('')}</div>
   </div>`;
