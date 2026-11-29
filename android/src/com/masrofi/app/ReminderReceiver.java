@@ -42,8 +42,8 @@ public class ReminderReceiver extends BroadcastReceiver {
     NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
     if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new NotificationChannel(CH, "تذكير الليل", NotificationManager.IMPORTANCE_DEFAULT));
     PendingIntent open = PendingIntent.getActivity(c, 78, new Intent(c, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-    Notification pub = mk(c).setSmallIcon(R.drawable.ic_notif).setContentTitle("مصروفي").setContentText("تذكير هادي من مصروفي").build();
-    Notification n = mk(c).setSmallIcon(R.drawable.ic_notif).setContentTitle("مصروفي").setContentText(body)
+    Notification pub = mk(c).setSmallIcon(R.drawable.ic_notif).setContentTitle("Wallet").setContentText("تذكير هادي من Wallet").build();
+    Notification n = mk(c).setSmallIcon(R.drawable.ic_notif).setContentTitle("Wallet").setContentText(body)
       .setStyle(new Notification.BigTextStyle().bigText(body)).setContentIntent(open).setAutoCancel(true)
       .setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(pub).build();
     nm.notify(5, n);

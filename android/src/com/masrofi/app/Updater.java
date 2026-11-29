@@ -46,7 +46,7 @@ public class Updater {
   static void install(final Activity a, final android.webkit.WebView web) {
     if (!a.getPackageManager().canRequestPackageInstalls()) {
       a.runOnUiThread(new Runnable() { public void run() {
-        Toast.makeText(a, "فعّل السماح بالتثبيت لمصروفي، وارجع دوس حدّث", Toast.LENGTH_LONG).show();
+        Toast.makeText(a, "فعّل السماح بالتثبيت لتطبيق Wallet، وارجع دوس حدّث", Toast.LENGTH_LONG).show();
         a.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + a.getPackageName())));
         web.evaluateJavascript("window.__updState&&window.__updState('')", null);
       } });

@@ -1,4 +1,4 @@
-# مصروفي
+# Wallet
 
 - `web/` : ملفات التطبيق (index.html و style.css و app.js). عدّل فيها من المتصفح.
 - `android/` : مشروع الأندرويد.
