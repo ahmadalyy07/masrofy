@@ -227,7 +227,8 @@ h1{font-size:30px;font-weight:800;margin:6px 4px 16px;letter-spacing:-.2px}
 .updbar div{display:flex;flex-direction:column;gap:2px;text-align:right}.updbar b{font-size:14px}.updbar span{font-size:11.5px;color:var(--ink2);font-weight:600}
 .updbar button{background:linear-gradient(135deg,#3d5fd0,#52a8c8);color:#fff;font-weight:700;font-size:14px;padding:9px 18px;border-radius:14px;flex:none}.updbar button:disabled{opacity:.55}
 
-.wallet .wm{position:absolute;left:-14px;bottom:-4px;width:64%;height:auto;opacity:.34;z-index:0;pointer-events:none;-webkit-user-drag:none}
+
+.wallet .wm{position:absolute;left:-52%;bottom:-3px;width:104%;height:auto;opacity:.36;z-index:0;pointer-events:none;-webkit-user-drag:none}
 .wallet .lbl,.wallet .amt,.wallet .hint{position:relative;z-index:1}
 .wallet .wedit{z-index:2}
 @media (max-height:700px){.screen.home .cat span{display:none}}
