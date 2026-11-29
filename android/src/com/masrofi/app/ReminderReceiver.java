@@ -1,0 +1,55 @@
+package com.masrofi.app;
+import android.app.*;
+import android.content.*;
+import android.os.Build;
+import java.text.SimpleDateFormat;
+import java.util.*;
+import org.json.*;
+
+public class ReminderReceiver extends BroadcastReceiver {
+  static final int HOUR = 21;
+  static final String CH = "daily";
+
+  static void schedule(Context c) {
+    try {
+      AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+      Calendar t = Calendar.getInstance();
+      t.set(Calendar.HOUR_OF_DAY, HOUR); t.set(Calendar.MINUTE, 0); t.set(Calendar.SECOND, 0); t.set(Calendar.MILLISECOND, 0);
+      if (t.getTimeInMillis() <= System.currentTimeMillis() + 60000) t.add(Calendar.DAY_OF_YEAR, 1);
+      Intent i = new Intent(c, ReminderReceiver.class).setAction("com.masrofi.app.REMIND");
+      PendingIntent pi = PendingIntent.getBroadcast(c, 77, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+      am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t.getTimeInMillis(), pi);
+    } catch (Exception e) {}
+  }
+
+  @Override public void onReceive(Context c, Intent i) {
+    String a = i.getAction();
+    if ("com.masrofi.app.REMIND".equals(a)) { try { show(c); } catch (Exception e) {} }
+    schedule(c);
+  }
+
+  static void show(Context c) throws Exception {
+    SharedPreferences p = c.getSharedPreferences("w", Context.MODE_PRIVATE);
+    String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+    double pend = p.getFloat("pend", 0f);
+    double w = 0, tt = 0;
+    try { w = Double.parseDouble(p.getString("wallet", "0")) - pend; } catch (Exception e) {}
+    if (today.equals(p.getString("tdate", ""))) { try { tt = Double.parseDouble(p.getString("today", "0")); } catch (Exception e) {} }
+    tt += pend;
+    String body = tt > 0
+      ? "صرفت النهاردة " + BalanceWidget.fmt(String.valueOf(tt)) + " ج.م، وفاضل " + BalanceWidget.fmt(String.valueOf(w)) + " ج.م في المحفظة. تصبح على خير 🌙"
+      : "ما سجّلتش مصروف النهاردة. لو صرفت حاجة، سجّلها قبل ما تنام.";
+    NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+    if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new NotificationChannel(CH, "تذكير الليل", NotificationManager.IMPORTANCE_DEFAULT));
+    PendingIntent open = PendingIntent.getActivity(c, 78, new Intent(c, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    Notification pub = mk(c).setSmallIcon(R.drawable.ic_notif).setContentTitle("مصروفي").setContentText("تذكير هادي من مصروفي").build();
+    Notification n = mk(c).setSmallIcon(R.drawable.ic_notif).setContentTitle("مصروفي").setContentText(body)
+      .setStyle(new Notification.BigTextStyle().bigText(body)).setContentIntent(open).setAutoCancel(true)
+      .setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(pub).build();
+    nm.notify(5, n);
+  }
+
+  static Notification.Builder mk(Context c) {
+    return Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CH) : new Notification.Builder(c);
+  }
+}

@@ -30,7 +30,7 @@ public class MainActivity extends Activity {
       @JavascriptInterface public void sync(String wallet, String today) {
         SharedPreferences p = getSharedPreferences("w", MODE_PRIVATE);
         double pend = p.getFloat("pend", 0f);
-        p.edit().putString("wallet", wallet).putString("today", today).apply();
+        p.edit().putString("wallet", wallet).putString("today", today).putString("tdate", new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date())).apply();
         BalanceWidget.refreshAll(MainActivity.this);
       }
       @JavascriptInterface public void theme(final String t) {
@@ -59,6 +59,8 @@ public class MainActivity extends Activity {
     setContentView(web);
     web.loadUrl("file:///android_asset/index.html");
     Updater.check(this, web);
+    if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
+    ReminderReceiver.schedule(this);
   }
   @Override public void onBackPressed() {
     if (web.canGoBack()) web.goBack(); else super.onBackPressed();
