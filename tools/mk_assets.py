@@ -1,6 +1,6 @@
 import re,shutil
 A='android/assets/'
-for f in ['index.html','dark.html','style.css','dark.css','app.js','icon.svg']:
+for f in ['index.html','dark.html','style.css','dark.css','app.js','icon.svg','moto.png']:
     shutil.copy('web/'+f,A+f)
 for f in ['index.html','dark.html']:
     s=open(A+f).read()

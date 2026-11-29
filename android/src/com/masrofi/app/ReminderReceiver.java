@@ -7,7 +7,7 @@ import java.util.*;
 import org.json.*;
 
 public class ReminderReceiver extends BroadcastReceiver {
-  static final int HOUR = 21;
+  static final int HOUR = 0;
   static final String CH = "daily";
 
   static void schedule(Context c) {
@@ -30,7 +30,7 @@ public class ReminderReceiver extends BroadcastReceiver {
 
   static void show(Context c) throws Exception {
     SharedPreferences p = c.getSharedPreferences("w", Context.MODE_PRIVATE);
-    String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+    String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date(System.currentTimeMillis() - 2L * 3600 * 1000));
     double pend = p.getFloat("pend", 0f);
     double w = 0, tt = 0;
     try { w = Double.parseDouble(p.getString("wallet", "0")) - pend; } catch (Exception e) {}

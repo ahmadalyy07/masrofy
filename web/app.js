@@ -3,7 +3,7 @@
 const KEY = 'masrofi.v1';
 const CATS = {
   work: { name: 'شغل', ic: 'work', cls: 'c-work', hint: 'مشاوير ومنتجات', nameLabel: 'الاسم' },
-  home: { name: 'بيت', ic: 'home', cls: 'c-home', hint: 'عنوان وسعر', nameLabel: 'العنوان' },
+  home: { name: 'بيت', ic: 'home', cls: 'c-home', hint: 'جبت ايه؟', nameLabel: 'العنوان' },
   me:   { name: 'شخصي', ic: 'me', cls: 'c-me', hint: 'مصاريفي', nameLabel: 'جبت إيه؟' },
   mom:  { name: 'أمي', ic: 'mom', cls: 'c-mom', hint: 'لأمي', nameLabel: 'جبت إيه؟' },
 };
@@ -79,7 +79,6 @@ function pressKey(k) {
   sheet.amt = a;
 }
 
-const MOTO = `<svg class="mo" xmlns="http://www.w3.org/2000/svg" viewBox="34 30 254 96"><defs><linearGradient id="mgold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#f2b73c"/></linearGradient></defs><g stroke="#fff" stroke-linecap="round" opacity=".28"><path d="M18 52h40M8 66h30M24 80h26" stroke-width="3"/></g><ellipse cx="160" cy="121" rx="118" ry="5" fill="#0b1b4a" opacity=".25"/><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><circle cx="78" cy="92" r="27" stroke-width="6"/><circle cx="78" cy="92" r="15" stroke-width="2" opacity=".45"/><circle cx="246" cy="92" r="27" stroke-width="6"/><circle cx="246" cy="92" r="15" stroke-width="2" opacity=".45"/><path d="M78 92L132 84" stroke-width="5"/><path d="M216 52L246 92" stroke-width="5"/><path d="M206 48l-14-5" stroke-width="5"/><path d="M130 100L96 104L72 100" stroke-width="5" opacity=".9"/></g><circle cx="78" cy="92" r="5" fill="#fff"/><circle cx="246" cy="92" r="5" fill="#fff"/><rect x="124" y="70" width="58" height="32" rx="9" fill="#e8f0ff"/><rect x="134" y="78" width="22" height="16" rx="4" fill="#9db8f5"/><path d="M114 68C126 48 172 44 192 54L212 62L204 72L124 74Z" fill="#fff"/><path d="M150 56C164 52 180 54 190 58L186 64L148 66Z" fill="url(#mgold)"/><path d="M88 66C98 57 120 57 130 62L128 71L86 73Z" fill="#14265e"/><path d="M66 64L90 62L96 72L72 77Z" fill="#fff"/><path d="M204 56L216 38L223 41L214 60Z" fill="#fff" opacity=".6"/><circle cx="224" cy="62" r="6" fill="url(#mgold)"/><path d="M226 28l3 7l7 3l-7 3l-3 7l-3-7l-7-3l7-3z" fill="url(#mgold)" opacity=".9"/></svg>`;
 const homeView = () => {
   const recent = S.expenses.slice(0, 3);
   return `<div class="screen home">
@@ -93,7 +92,7 @@ const homeView = () => {
       </div>
       <button class="plus" data-act="plus" aria-label="إضافة">${ic('plus', 28)}<span>إضافة</span></button>
     </div>
-    <div class="moto" aria-hidden="true">${MOTO}</div>
+    <img class="moto" src="moto.png" alt="" draggable="false">
     <div class="sectitle">اختار القسم</div>
     <div class="cats">${Object.entries(CATS).map(([id, c]) => `<button class="cat ${c.cls}" data-act="cat" data-id="${id}"><div class="ic">${ic(c.ic)}</div><div><b>${c.name}</b><br><span>${c.hint}</span></div></button>`).join('')}</div>
   </div>`;

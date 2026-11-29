@@ -40,4 +40,4 @@ body{background:linear-gradient(160deg,#101a30 0%,#131c33 45%,#11242b 100%) fixe
 
 .updbar{background:rgba(24,32,54,.94);box-shadow:0 10px 30px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.08)}
 
-.moto{box-shadow:0 12px 28px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.15)}
+.moto{filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
