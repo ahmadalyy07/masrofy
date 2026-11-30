@@ -137,7 +137,7 @@ const expensesView = () => {
 
 const savingsView = () => `<div class="screen"><h1>التحويشة</h1>
   <div class="card sumcard"><div class="sub">إجمالي التحويشة</div><div class="big">${money(savingsTotal())} <small class="sub">ج.م</small></div>
-    <div class="acts" style="margin-top:16px"><button class="btn soft" data-act="withdraw" ${savingsTotal() > 0 ? '' : 'disabled'}>حوّل للمحفظة</button></div></div>
+    <div class="acts" style="margin-top:16px"><button class="btn main" data-act="open" data-t="addsav">ضيف للتحويشة</button><button class="btn soft" data-act="withdraw" ${savingsTotal() > 0 ? '' : 'disabled'}>حوّل للمحفظة</button></div></div>
   ${S.savings.length ? `<div class="card">${S.savings.map(s => `<div class="item"><div class="dot" style="background:#dcf3ec">${ic(s.amount >= 0 ? 'save' : 'undo', 20)}</div>
     <div class="t"><b>${esc(s.note)}</b><span>${dateFmt(s.ts)}</span></div><div class="v ${s.amount >= 0 ? 'pos' : ''}">${s.amount >= 0 ? '+' : ''}${money(s.amount)}</div><button class="del" data-act="delSav" data-id="${s.id}" aria-label="حذف">${ic('trash', 18)}</button></div>`).join('')}</div>` : `<div class="card"><div class="empty">التحويشة فاضية<br>دوس + واختار "قبض جديد"</div></div>`}
 </div>`;
@@ -177,8 +177,8 @@ const sheetView = () => {
     body = `<div class="sheet">${sheetHead('إضافة فلوس')}
       <button class="opt" data-act="open" data-t="extra"><div class="ic" style="background:#dcf3ec">${ic('spark', 24)}</div><div><b>رزق زيادة</b><span>تتضاف على الي في المحفظة</span></div></button>
       <button class="opt" data-act="open" data-t="salary"><div class="ic" style="background:#dbe7ff">${ic('cash', 24)}</div><div><b>قبض جديد</b><span>يتحط في المحفظة، والباقي القديم يروح للتحويشة والمصاريف تتأرشف</span></div></button></div>`;
-  } else if (['wallet', 'extra', 'salary', 'withdraw'].includes(sheet.type)) {
-    const T = { wallet: ['الي في المحفظة', 'حفظ'], extra: ['رزق زيادة', 'أضف للمحفظة'], salary: ['قبض جديد', 'تأكيد القبض'], withdraw: ['حوّل للمحفظة', 'حوّل'] }[sheet.type];
+  } else if (['wallet', 'extra', 'salary', 'withdraw', 'addsav'].includes(sheet.type)) {
+    const T = { wallet: ['الي في المحفظة', 'حفظ'], extra: ['رزق زيادة', 'أضف للمحفظة'], salary: ['قبض جديد', 'تأكيد القبض'], withdraw: ['حوّل للمحفظة', 'حوّل'], addsav: ['ضيف للتحويشة', 'أضف'] }[sheet.type];
     const ok = sheet.type === 'wallet' ? sheet.amt !== '' : num(sheet.amt) > 0;
     body = `<div class="sheet">${sheetHead(T[0])}${display(sheet.amt)}${keypad()}<div class="acts"><button class="btn main" data-act="commit" ${ok ? '' : 'disabled'}>${T[1]}</button></div></div>`;
   } else if (sheet.type === 'kind') {
@@ -299,6 +299,7 @@ document.addEventListener('click', ev => {
       S.wallet = v; openCat = null; openItem = null;
       toast(left > 0 ? 'الباقي راح للتحويشة والقبض في المحفظة' : 'القبض اتحط في المحفظة');
     }
+    else if (sheet.type === 'addsav') { S.savings.unshift({ id: uid(), amount: v, note: 'إضافة للتحويشة', ts: Date.now() }); toast('اتضافت للتحويشة'); }
     else if (sheet.type === 'withdraw') {
       const m = Math.min(v, savingsTotal());
       S.savings.unshift({ id: uid(), amount: -m, note: 'تحويل للمحفظة', ts: Date.now() });
