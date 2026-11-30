@@ -36,6 +36,7 @@ const P = {
   moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
   edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   chev:'<path d="M6 9l6 6 6-6"/>',
+  sync:'<path d="M4 11a8 8 0 0 1 14-4.5L20 9"/><path d="M20 4v5h-5"/><path d="M20 13a8 8 0 0 1-14 4.5L4 15"/><path d="M4 20v-5h5"/>',
   archive:'<rect x="3.5" y="4.5" width="17" height="4.5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/>',
 };
 const ic = (n, sz = 22) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${P[n]}</svg>`;
@@ -44,7 +45,7 @@ const load = () => {
   return { wallet: 0, savings: [], expenses: [], archive: [] };
 };
 let S = load(); if (!S.archive) S.archive = [];
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} try { if (window.__sync) window.__sync.changed(); } catch (e) {} };
 let reveal = false, lastTap = 0, upd = null;
 let tab = 'home', sheet = null, shown = null, openCat = null, openItem = null, openArc = null, toastMsg = null, toastTimer = null;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -82,7 +83,7 @@ function pressKey(k) {
 const homeView = () => {
   const recent = S.expenses.slice(0, 3);
   return `<div class="screen home">
-    <div class="hhead"><h1>أهلاً أحمد</h1><button class="themebtn" data-act="theme" aria-label="الوضع">${ic(window.__theme === 'dark' ? 'sun' : 'moon', 20)}</button></div>
+    <div class="hhead"><h1>أهلاً أحمد</h1><div class="hbtns"><button class="themebtn" data-act="syncOpen" aria-label="مزامنة">${ic('sync', 20)}${syncDot()}</button><button class="themebtn" data-act="theme" aria-label="الوضع">${ic(window.__theme === 'dark' ? 'sun' : 'moon', 20)}</button></div></div>
     <div class="row-top">
       <div class="wallet ${S.wallet < 0 && reveal ? 'neg' : ''}" data-act="walletTap" style="flex:1">
         <img class="wm" src="moto.png" alt="" draggable="false">
@@ -146,9 +147,32 @@ const tabs = () => `<div class="tabs">${[['home', 'home', 'الرئيسية'], [
 
 const sheetHead = (t) => `<div class="grab"></div><div class="shead"><h2>${t}</h2><button class="x" data-act="close">${ic('x', 16)}</button></div>`;
 
+const syncDot = () => { const q = window.__sync && window.__sync.state(); return q && q.on ? `<i class="sdot ${q.msg ? 'bad' : ''}"></i>` : ''; };
+const syncSheet = () => {
+  const q = window.__sync ? window.__sync.state() : { ready: false };
+  if (!q.ready) return `<div class="sheet">${sheetHead('المزامنة')}<p class="sub" style="font-size:15px;margin:0 4px 16px">المزامنة مش متاحة في النسخة دي دلوقتي.</p></div>`;
+  if (!q.on) return `<div class="sheet">${sheetHead('المزامنة')}
+    <p class="sub" style="font-size:15px;margin:0 4px 14px">اربط الموبايل والكمبيوتر بكود واحد. الداتا بتتشفر على جهازك قبل ما تتبعت.</p>
+    <div class="acts"><button class="btn main" data-act="syncOn" ${q.busy ? 'disabled' : ''}>شغّل المزامنة من الجهاز ده</button></div>
+    <div class="sectitle" style="margin-top:22px">عندك كود من جهاز تاني؟</div>
+    <input class="field" id="jc" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" style="text-align:center;letter-spacing:1px">
+    <div class="acts" style="margin-top:12px"><button class="btn soft" data-act="syncJoin" ${q.busy ? 'disabled' : ''}>اربط بالكود</button></div>
+    <p class="sub" style="font-size:13px;margin:12px 4px 0">لو ربطت بكود، الداتا اللي على الجهاز ده هتتبدل بالداتا اللي على الكود.</p>
+    ${q.msg ? `<p class="sub" style="font-size:14px;margin:10px 4px 0;color:#d9667f">${esc(q.msg)}</p>` : ''}</div>`;
+  const st = q.msg ? esc(q.msg) : q.busy ? 'بيزامن...' : q.dirty ? 'في تغييرات مستنية ترفع' : q.last ? 'متزامن · ' + new Date(q.last).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }) : 'جاهز';
+  return `<div class="sheet">${sheetHead('المزامنة')}
+    <div class="card sumcard"><div class="sub">الحالة</div><div class="big" style="font-size:20px">${st}</div></div>
+    <div class="sectitle" style="margin-top:16px">الكود بتاعك</div>
+    <div class="card"><div style="font-family:ui-monospace,Menlo,monospace;direction:ltr;text-align:center;font-size:17px;letter-spacing:1px;padding:6px 0;word-break:break-all">${sheet.show ? q.code : '••••-••••-••••-••••-••••'}</div></div>
+    <div class="acts" style="margin-top:12px"><button class="btn soft" data-act="syncShow">${sheet.show ? 'اخفي' : 'اظهر الكود'}</button><button class="btn soft" data-act="syncCopy">انسخ</button></div>
+    <p class="sub" style="font-size:13px;margin:12px 4px 0">على الجهاز التاني: افتح المزامنة وحط الكود. احتفظ بنسخة منه، لو ضاع من كل الأجهزة الداتا اللي على النت ماتتفتحش. ما تبعتوش لحد.</p>
+    <div class="acts" style="margin-top:14px"><button class="btn soft" data-act="syncNow" ${q.busy ? 'disabled' : ''}>زامن دلوقتي</button><button class="btn soft" data-act="syncOff">افصل</button></div></div>`;
+};
+
 const sheetView = () => {
   if (!sheet) return '';
   let body = '';
+  if (sheet.type === 'sync') body = syncSheet(); else
   if (sheet.type === 'plus') {
     body = `<div class="sheet">${sheetHead('إضافة فلوس')}
       <button class="opt" data-act="open" data-t="extra"><div class="ic" style="background:#dcf3ec">${ic('spark', 24)}</div><div><b>رزق زيادة</b><span>تتضاف على الي في المحفظة</span></div></button>
@@ -226,6 +250,13 @@ document.addEventListener('click', ev => {
     const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dk ? '#0f1626' : '#e9eefc';
     try { if (window.Android && window.Android.theme) window.Android.theme(window.__theme); } catch (e) {}
   }
+  else if (a === 'syncOpen') sheet = { type: 'sync', show: false };
+  else if (a === 'syncOn') { window.__sync.enable().then(() => { sheet && (sheet.show = true); render(); }); }
+  else if (a === 'syncJoin') { const v = (document.getElementById('jc') || {}).value; window.__sync.join(v).then(r => { if (r) { sheet = null; toast('اتربط واتحملت الداتا'); } render(); }); return; }
+  else if (a === 'syncShow') sheet.show = !sheet.show;
+  else if (a === 'syncCopy') { const c = window.__sync.state().code; try { navigator.clipboard.writeText(c).then(() => { toast('اتنسخ'); }, () => { sheet.show = true; render(); }); } catch (e) { sheet.show = true; } }
+  else if (a === 'syncNow') { window.__sync.pull(); }
+  else if (a === 'syncOff') { window.__sync.off(); }
   else if (a === 'doUpdate') { if (upd && window.Android && window.Android.installUpdate) { upd.busy = true; window.Android.installUpdate(); } }
   else if (a === 'tab') { tab = d.id; sheet = null; }
   else if (a === 'plus') sheet = { type: 'plus' };
@@ -289,5 +320,6 @@ document.addEventListener('click', ev => {
   render();
 });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { /* kept simple: no offline cache */ }
+window.__app = { get: () => S, set: v => { S = v; if (!S.archive) S.archive = []; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} render(); }, render: () => render() };
 render();
 })();

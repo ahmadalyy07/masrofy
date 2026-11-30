@@ -232,3 +232,5 @@ h1{font-size:30px;font-weight:800;margin:6px 4px 16px;letter-spacing:-.2px}
 .wallet .lbl,.wallet .amt,.wallet .hint{position:relative;z-index:1}
 .wallet .wedit{z-index:2}
 @media (max-height:700px){.screen.home .cat span{display:none}}
+
+.hbtns{display:flex;gap:8px}.themebtn{position:relative}.sdot{position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:#3cc28f}.sdot.bad{background:#e0a24e}
