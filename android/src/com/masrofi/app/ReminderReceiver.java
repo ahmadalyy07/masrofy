@@ -18,13 +18,17 @@ public class ReminderReceiver extends BroadcastReceiver {
       if (t.getTimeInMillis() <= System.currentTimeMillis() + 60000) t.add(Calendar.DAY_OF_YEAR, 1);
       Intent i = new Intent(c, ReminderReceiver.class).setAction("com.masrofi.app.REMIND");
       PendingIntent pi = PendingIntent.getBroadcast(c, 77, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-      am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t.getTimeInMillis(), pi);
+      try {
+        PendingIntent show = PendingIntent.getActivity(c, 79, new Intent(c, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        am.setAlarmClock(new AlarmManager.AlarmClockInfo(t.getTimeInMillis(), show), pi);
+      } catch (Exception e2) { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t.getTimeInMillis(), pi); }
+      c.getSharedPreferences("w", Context.MODE_PRIVATE).edit().putLong("nextRemind", t.getTimeInMillis()).apply();
     } catch (Exception e) {}
   }
 
   @Override public void onReceive(Context c, Intent i) {
     String a = i.getAction();
-    if ("com.masrofi.app.REMIND".equals(a)) { try { show(c); } catch (Exception e) {} }
+    if ("com.masrofi.app.REMIND".equals(a)) { try { show(c); c.getSharedPreferences("w", Context.MODE_PRIVATE).edit().putLong("lastRemind", System.currentTimeMillis()).apply(); } catch (Exception e) {} }
     schedule(c);
   }
 

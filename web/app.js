@@ -275,6 +275,27 @@ document.addEventListener('input', e => {
     if (r) r.disabled = !ok;
   }
 });
+
+document.addEventListener('focusin', e => { if (e.target && e.target.id === 'nm') { const s = e.target.closest('.sheet'); if (s) s.classList.add('typing'); } });
+document.addEventListener('focusout', e => { if (e.target && e.target.id === 'nm') { const s = e.target.closest('.sheet'); if (s) s.classList.remove('typing'); } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'nm') { e.preventDefault(); e.target.blur(); } });
+(function () {
+  let y0 = null, pull = 0, busy = false;
+  const bar = document.createElement('div'); bar.id = 'ptr'; bar.textContent = '';
+  document.body.appendChild(bar);
+  const sc = () => document.querySelector('#app .screen');
+  const setBar = (h, t) => { bar.style.height = h + 'px'; bar.style.opacity = h > 8 ? 1 : 0; if (t !== undefined) bar.textContent = t; };
+  const doRefresh = () => {
+    busy = true; setBar(44, 'بيتحدّث...');
+    try { if (window.__drain) window.__drain(); } catch (e) {}
+    try { if (window.__sync && window.__sync.state().on) window.__sync.pull(); } catch (e) {}
+    try { if (window.Android && window.Android.checkUpdate) window.Android.checkUpdate(); } catch (e) {}
+    setTimeout(() => { setBar(0); busy = false; toast('اتحدّث'); render(); }, 1200);
+  };
+  document.addEventListener('touchstart', e => { const s = sc(); if (busy || sheet || !s || s.scrollTop > 0 || e.touches.length !== 1) { y0 = null; return; } y0 = e.touches[0].clientY; pull = 0; }, { passive: true });
+  document.addEventListener('touchmove', e => { if (y0 === null) return; const d = e.touches[0].clientY - y0; if (d <= 0) { pull = 0; setBar(0); return; } pull = Math.min(d, 140); setBar(Math.min(pull * 0.5, 60), pull > 90 ? 'سيب عشان يتحدّث' : 'اسحب لتحت للتحديث'); }, { passive: true });
+  document.addEventListener('touchend', () => { if (y0 === null) return; const go = pull > 90; y0 = null; if (go) doRefresh(); else setBar(0); }, { passive: true });
+})();
 document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act, d = el.dataset;

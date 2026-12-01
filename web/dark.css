@@ -41,3 +41,5 @@ body{background:linear-gradient(160deg,#101a30 0%,#131c33 45%,#11242b 100%) fixe
 .updbar{background:rgba(24,32,54,.94);box-shadow:0 10px 30px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.08)}
 
 .renbtn{color:#a9c1f5;background:rgba(123,159,238,.16)}
+
+#ptr{color:#a9c1f5;background:linear-gradient(#17223a,rgba(23,34,58,0))}
