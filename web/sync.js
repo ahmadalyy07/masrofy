@@ -14,6 +14,7 @@
   var b64 = function (u) { var s = '', i; for (i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); };
   var unb64 = function (s) { var b = atob(s), u = new Uint8Array(b.length), i; for (i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
   var hex = function (buf) { return Array.prototype.map.call(new Uint8Array(buf), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); };
+  var hs = function (o) { var s = JSON.stringify(o), h = 5381, i; for (i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return s.length + ':' + h; };
   var ok = function () { return !!(window.crypto && crypto.subtle) && CFG.project.indexOf('__') !== 0; };
 
   async function derive(code) {
@@ -44,7 +45,7 @@
   }
   async function putRemote() {
     var S = window.__app.get();
-    var mySeq = seq;
+    var mySeq = seq, myH = hs(S);
     var body = { fields: { rev: { integerValue: String((st.rev || 0) + 1) }, ts: { integerValue: String(Date.now()) }, data: { stringValue: await encrypt({ s: S, t: st.lt || Date.now() }) } } };
     var q = st.upd ? '&currentDocument.updateTime=' + encodeURIComponent(st.upd) : '&currentDocument.exists=false';
     var r = await fetch(url(q), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -53,13 +54,14 @@
     if (!r.ok) throw new Error('http' + r.status);
     var j = await r.json();
     st.upd = j.updateTime; st.rev = (st.rev || 0) + 1; st.last = Date.now();
-    if (mySeq === seq) st.dirty = false; else again = true;
+    if (mySeq === seq) { st.dirty = false; st.h = myH; } else again = true;
     saveSt();
     return 'ok';
   }
   function adopt(R) {
     try { localStorage.setItem(BK, JSON.stringify({ at: Date.now(), s: window.__app.get() })); } catch (e) {}
     window.__app.set(R.s);
+    st.h = hs(window.__app.get());
     try { window.__afterPull && window.__afterPull(); } catch (e) {}
   }
 
@@ -69,6 +71,10 @@
     running = true; info.busy = true;
     try {
       await ensureKey();
+      if (!st.dirty) {
+        var cur = hs(window.__app.get());
+        if (st.h !== cur) { st.dirty = true; seq++; st.lt = Date.now(); saveSt(); }
+      }
       var rem = await getRemote();
       if (!rem) { st.upd = ''; var r0 = await putRemote(); info.msg = r0 === 'ok' ? '' : 'تعارض، هحاول تاني'; }
       else if (rem.updateTime !== st.upd) {
@@ -123,7 +129,7 @@
         if (!rem) { info.busy = false; info.msg = 'الكود غلط أو لسه مفيش داتا عليه'; ui(); return false; }
         var R = await decrypt(rem.data);
         st = { code: c, upd: rem.updateTime, dirty: false, lt: R.t, last: Date.now(), rev: rem.rev || 0 }; saveSt();
-        adopt(R);
+        adopt(R); saveSt();
         info.busy = false; info.msg = ''; ui(); return true;
       } catch (e) { keyCache = null; info.busy = false; info.msg = 'الكود غلط أو مفيش نت'; ui(); return false; }
     },
