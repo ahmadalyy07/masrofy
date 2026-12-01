@@ -192,7 +192,7 @@ const sheetView = () => {
     const tot = sheet.items.reduce((a, b) => a + b.amount, 0) + (pending ? num(sheet.amt) : 0);
     const canSave = trip ? (sheet.items.length > 0 || pending) : num(sheet.amt) > 0;
     body = `<div class="sheet full">${sheetHead(title)}<div class="flowtop">
-      <input class="field" id="nm" placeholder="${label}" value="${esc(sheet.name)}" autocomplete="off">
+      <input class="field" id="nm" placeholder="${label}" value="${esc(sheet.name)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" dir="rtl" enterkeyhint="done">
       ${trip && !sheet.name && recentNames('trip').length ? `<div class="chips quick">${recentNames('trip').map(n => `<button class="chip q" data-act="qname" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
       ${trip ? `<div class="chips">${TRANSPORT.map(t => `<button class="chip ${sheet.pick === t.id ? 'on' : ''}" data-act="pick" data-id="${t.id}">${ic(t.ic, 18)}<span>${t.id}</span></button>`).join('')}</div>
       ${sheet.items.length ? `<div class="lines">${sheet.items.map((i, ix) => `<div class="ln"><span>${esc(i.label)}</span><span>${money(i.amount)} ج.م<button data-act="rmItem" data-i="${ix}">${ic('x', 14)}</button></span></div>`).join('')}</div>` : ''}` : ''}
@@ -205,13 +205,13 @@ const sheetView = () => {
     const sel = list.filter(e => sheet.sel.includes(e.id));
     const tot = sel.reduce((a, b) => a + b.total, 0);
     body = `<div class="sheet full">${sheetHead('جمّع في عنصر واحد')}<div class="flowtop">
-      <input class="field" id="nm" placeholder="اسم العنصر الجديد" value="${esc(sheet.name)}" autocomplete="off"></div>
+      <input class="field" id="nm" placeholder="اسم العنصر الجديد" value="${esc(sheet.name)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" dir="rtl" enterkeyhint="done"></div>
       <div class="card" style="max-height:44vh;overflow:auto">${list.map(e => `<div class="item" data-act="mergeTog" data-id="${e.id}"><div class="dot" style="background:${sheet.sel.includes(e.id) ? '#c4e8dc' : 'transparent'};border:1.5px solid #9fb0d6;color:#2f9e7e">${sheet.sel.includes(e.id) ? ic('check', 20) : ''}</div>
         <div class="t"><b>${esc(e.title)}</b><span>${dateFmt(e.ts)}</span></div><div class="v">-${money(e.total)}</div></div>`).join('')}</div>
       <div class="acts" style="margin-top:14px"><button class="btn main" data-act="mergeDo" ${sel.length > 1 && (sheet.name || '').trim() ? '' : 'disabled'}>${sel.length > 1 && !(sheet.name || '').trim() ? 'اكتب الاسم الأول' : 'ادمج'} ${sel.length > 1 && (sheet.name || '').trim() ? sel.length + ' عناصر · ' + money(tot) + ' ج.م' : ''}</button></div></div>`;
   } else if (sheet.type === 'rename') {
     body = `<div class="sheet">${sheetHead('غيّر الاسم')}<div class="flowtop">
-      <input class="field" id="nm" placeholder="الاسم" value="${esc(sheet.name)}" autocomplete="off"></div>
+      <input class="field" id="nm" placeholder="الاسم" value="${esc(sheet.name)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" dir="rtl" enterkeyhint="done"></div>
       <div class="acts"><button class="btn main" data-act="renameDo" ${(sheet.name || '').trim() ? '' : 'disabled'}>حفظ</button></div></div>`;
   } else if (sheet.type === 'del') {
     let title = '', msg = '';
@@ -253,6 +253,12 @@ window.addEventListener('popstate', () => {
 
 function addExpense(e) { S.expenses.unshift(e); S.wallet = Math.round((S.wallet - e.total) * 100) / 100; save(); }
 
+const fixCaret = t => { try { if (t && t.tagName === 'INPUT' && t.type !== 'number' && t.value.length > 0 && t.selectionStart === 0 && t.selectionEnd === 0) t.setSelectionRange(t.value.length, t.value.length); } catch (e) {} };
+document.addEventListener('input', e => {
+  if (e.isComposing) return;
+  if (/^insert(Text|Replacement|FromPaste)?$/.test(e.inputType || '')) fixCaret(e.target);
+});
+document.addEventListener('compositionend', e => { setTimeout(() => fixCaret(e.target), 0); });
 document.addEventListener('input', e => {
   if (e.target.id === 'nm' && sheet) {
     sheet.name = e.target.value;
