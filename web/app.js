@@ -111,6 +111,7 @@ const expItem = (e, arch) => {
       <div><span>التاريخ</span><b>${dateFmt(e.ts)}</b></div>
       ${e.items && e.items.length ? e.items.map(i => `<div><span>${esc(i.label)}</span><b>${money(i.amount)} ج.م</b></div>`).join('') : ''}
       <div><span>الإجمالي</span><b>${money(e.total)} ج.م</b></div>
+      <button class="renbtn" data-act="renOpen" data-id="${e.id}" data-aid="${aid}">${ic('edit', 15)} غيّر الاسم</button>
       <button class="delbtn" data-act="delExp" data-id="${e.id}" data-aid="${aid}">${ic('trash', 15)} ${arch ? 'احذف من الأرشيف' : 'احذف ورجّع الفلوس للمحفظة'}</button></div>` : ''}</div>`;
 };
 
@@ -208,6 +209,10 @@ const sheetView = () => {
       <div class="card" style="max-height:44vh;overflow:auto">${list.map(e => `<div class="item" data-act="mergeTog" data-id="${e.id}"><div class="dot" style="background:${sheet.sel.includes(e.id) ? '#c4e8dc' : 'transparent'};border:1.5px solid #9fb0d6;color:#2f9e7e">${sheet.sel.includes(e.id) ? ic('check', 20) : ''}</div>
         <div class="t"><b>${esc(e.title)}</b><span>${dateFmt(e.ts)}</span></div><div class="v">-${money(e.total)}</div></div>`).join('')}</div>
       <div class="acts" style="margin-top:14px"><button class="btn main" data-act="mergeDo" ${sel.length > 1 ? '' : 'disabled'}>ادمج ${sel.length > 1 ? sel.length + ' عناصر · ' + money(tot) + ' ج.م' : ''}</button></div></div>`;
+  } else if (sheet.type === 'rename') {
+    body = `<div class="sheet">${sheetHead('غيّر الاسم')}<div class="flowtop">
+      <input class="field" id="nm" placeholder="الاسم" value="${esc(sheet.name)}" autocomplete="off"></div>
+      <div class="acts"><button class="btn main" data-act="renameDo" ${(sheet.name || '').trim() ? '' : 'disabled'}>حفظ</button></div></div>`;
   } else if (sheet.type === 'del') {
     let title = '', msg = '';
     if (sheet.kind === 'exp') { const e = S.expenses.find(x => x.id === sheet.id); if (!e) return ''; title = 'حذف المصروف؟'; msg = `"${esc(e.title)}" · ${money(e.total)} ج.م هيرجعوا للمحفظة.`; }
@@ -280,6 +285,17 @@ document.addEventListener('click', ev => {
     S.expenses = S.expenses.filter(e => !pick.includes(e));
     S.expenses.splice(Math.min(first, S.expenses.length), 0, merged);
     openItem = merged.id; save(); sheet = null; toast('اتجمّعوا');
+  }
+  else if (a === 'renOpen') {
+    const list = d.aid ? ((S.archive.find(x => x.id === d.aid) || {}).expenses || []) : S.expenses;
+    const e = list.find(x => x.id === d.id); if (!e) return;
+    sheet = { type: 'rename', id: d.id, aid: d.aid || '', name: e.title };
+  }
+  else if (a === 'renameDo') {
+    const nm = (sheet.name || '').trim(); if (!nm) return;
+    const list = sheet.aid ? ((S.archive.find(x => x.id === sheet.aid) || {}).expenses || []) : S.expenses;
+    const e = list.find(x => x.id === sheet.id); if (e) { e.title = nm; save(); toast('اتغير الاسم'); }
+    sheet = null;
   }
   else if (a === 'doUpdate') { if (upd && window.Android && window.Android.installUpdate) { upd.busy = true; window.Android.installUpdate(); } }
   else if (a === 'tab') { tab = d.id; sheet = null; }
