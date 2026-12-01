@@ -60,7 +60,7 @@ public class KeypadWidget extends AppWidgetProvider {
         JSONArray q = new JSONArray(p.getString("queue", "[]"));
         JSONObject e = new JSONObject();
         e.put("cat", cat); e.put("kind", cat.equals("work") ? "product" : "simple");
-        e.put("title", cat.equals("work") ? "منتج" : name); e.put("total", v); e.put("ts", System.currentTimeMillis());
+        e.put("title", cat.equals("work") ? "مواصلات" : name); e.put("total", v); e.put("ts", System.currentTimeMillis());
         q.put(e);
         float pend = p.getFloat("pend", 0f) + (float) v;
         p.edit().putString("queue", q.toString()).putFloat("pend", pend).putString("kamt", "").putString("kstat", "اتسجل " + BalanceWidget.fmt(String.valueOf(v)) + " في " + name + " ✓").apply();
