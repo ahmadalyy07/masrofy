@@ -208,7 +208,7 @@ const sheetView = () => {
       <input class="field" id="nm" placeholder="اسم العنصر الجديد" value="${esc(sheet.name)}" autocomplete="off"></div>
       <div class="card" style="max-height:44vh;overflow:auto">${list.map(e => `<div class="item" data-act="mergeTog" data-id="${e.id}"><div class="dot" style="background:${sheet.sel.includes(e.id) ? '#c4e8dc' : 'transparent'};border:1.5px solid #9fb0d6;color:#2f9e7e">${sheet.sel.includes(e.id) ? ic('check', 20) : ''}</div>
         <div class="t"><b>${esc(e.title)}</b><span>${dateFmt(e.ts)}</span></div><div class="v">-${money(e.total)}</div></div>`).join('')}</div>
-      <div class="acts" style="margin-top:14px"><button class="btn main" data-act="mergeDo" ${sel.length > 1 ? '' : 'disabled'}>ادمج ${sel.length > 1 ? sel.length + ' عناصر · ' + money(tot) + ' ج.م' : ''}</button></div></div>`;
+      <div class="acts" style="margin-top:14px"><button class="btn main" data-act="mergeDo" ${sel.length > 1 && (sheet.name || '').trim() ? '' : 'disabled'}>${sel.length > 1 && !(sheet.name || '').trim() ? 'اكتب الاسم الأول' : 'ادمج'} ${sel.length > 1 && (sheet.name || '').trim() ? sel.length + ' عناصر · ' + money(tot) + ' ج.م' : ''}</button></div></div>`;
   } else if (sheet.type === 'rename') {
     body = `<div class="sheet">${sheetHead('غيّر الاسم')}<div class="flowtop">
       <input class="field" id="nm" placeholder="الاسم" value="${esc(sheet.name)}" autocomplete="off"></div>
@@ -251,7 +251,21 @@ window.addEventListener('popstate', () => {
 
 function addExpense(e) { S.expenses.unshift(e); S.wallet = Math.round((S.wallet - e.total) * 100) / 100; save(); }
 
-document.addEventListener('input', e => { if (e.target.id === 'nm' && sheet) sheet.name = e.target.value; });
+document.addEventListener('input', e => {
+  if (e.target.id === 'nm' && sheet) {
+    sheet.name = e.target.value;
+    const ok = e.target.value.trim().length > 0;
+    const m = document.querySelector('[data-act=mergeDo]');
+    if (m && sheet.type === 'merge') {
+      const list = S.expenses.filter(x => x.cat === sheet.cat && sheet.sel.includes(x.id));
+      const tot = list.reduce((q, w) => q + w.total, 0);
+      m.disabled = !(ok && list.length > 1);
+      m.textContent = ok ? 'ادمج ' + list.length + ' عناصر · ' + money(tot) + ' ج.م' : 'اكتب الاسم الأول';
+    }
+    const r = document.querySelector('[data-act=renameDo]');
+    if (r) r.disabled = !ok;
+  }
+});
 document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act, d = el.dataset;
@@ -275,7 +289,7 @@ document.addEventListener('click', ev => {
   else if (a === 'mergeTog') { const i = sheet.sel.indexOf(d.id); if (i > -1) sheet.sel.splice(i, 1); else sheet.sel.push(d.id); }
   else if (a === 'mergeDo') {
     const pick = S.expenses.filter(e => e.cat === sheet.cat && sheet.sel.includes(e.id));
-    if (pick.length < 2) return;
+    if (pick.length < 2 || !(sheet.name || '').trim()) return;
     const items = []; pick.forEach(e => { if (e.items && e.items.length) e.items.forEach(i => items.push({ label: i.label, amount: i.amount })); else items.push({ label: e.title, amount: e.total }); });
     const total = Math.round(pick.reduce((a, b) => a + b.total, 0) * 100) / 100;
     const kinds = [...new Set(pick.map(e => e.kind))];
