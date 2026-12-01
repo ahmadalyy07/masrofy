@@ -234,3 +234,5 @@ h1{font-size:30px;font-weight:800;margin:6px 4px 16px;letter-spacing:-.2px}
 @media (max-height:700px){.screen.home .cat span{display:none}}
 
 .hbtns{display:flex;gap:8px}.themebtn{position:relative}.sdot{position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:#3cc28f}.sdot.bad{background:#e0a24e}
+
+.mergebtn{display:flex;align-items:center;gap:8px;justify-content:center;width:calc(100% - 24px);margin:10px 12px 4px;padding:11px;border-radius:14px;background:var(--glass);color:var(--blue);font-weight:700;font-size:14px;border:1px dashed rgba(100,120,190,.45)}

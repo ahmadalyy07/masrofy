@@ -120,7 +120,7 @@ const catGroups = list => Object.entries(CATS).map(([id, c]) => {
 const groupCard = (g, key, arch) => { const open = openCat === key;
   return `<div class="card grp"><button class="grph" data-act="togCat" data-id="${key}"><div class="dot" style="background:${{work:'#c3d6fb',home:'#fbd5b8',me:'#c4e8dc',mom:'#f6c6d3'}[g.id]}">${ic(g.c.ic, 20)}</div>
     <div class="t"><b>${g.c.name}</b><span>الإجمالي ${money(g.t)} ج.م · ${g.l.length} عنصر</span></div><i class="chev ${open ? 'up' : ''}">${ic('chev', 16)}</i></button>
-    ${open ? `<div class="grpb">${g.l.map(e => expItem(e, arch)).join('')}</div>` : ''}</div>`; };
+    ${open ? `<div class="grpb">${!arch && g.l.length > 1 ? `<button class="mergebtn" data-act="mergeOpen" data-id="${g.id}">${ic('archive', 16)} جمّع في عنصر واحد</button>` : ''}${g.l.map(e => expItem(e, arch)).join('')}</div>` : ''}</div>`; };
 
 const expensesView = () => {
   const total = S.expenses.reduce((a, b) => a + b.total, 0);
@@ -199,6 +199,15 @@ const sheetView = () => {
       ${display(sheet.amt)}${keypad()}
       <div class="acts">${trip ? `<button class="btn ok" data-act="addItem" ${pending ? '' : 'disabled'}>${ic('check', 20)} صح</button>` : ''}
       <button class="btn main" data-act="saveFlow" ${canSave ? '' : 'disabled'}>حفظ${tot > 0 && trip ? ' · ' + money(tot) : ''}</button></div></div>`;
+  } else if (sheet.type === 'merge') {
+    const list = S.expenses.filter(e => e.cat === sheet.cat);
+    const sel = list.filter(e => sheet.sel.includes(e.id));
+    const tot = sel.reduce((a, b) => a + b.total, 0);
+    body = `<div class="sheet full">${sheetHead('جمّع في عنصر واحد')}<div class="flowtop">
+      <input class="field" id="nm" placeholder="اسم العنصر الجديد" value="${esc(sheet.name)}" autocomplete="off"></div>
+      <div class="card" style="max-height:44vh;overflow:auto">${list.map(e => `<div class="item" data-act="mergeTog" data-id="${e.id}"><div class="dot" style="background:${sheet.sel.includes(e.id) ? '#c4e8dc' : 'transparent'};border:1.5px solid #9fb0d6;color:#2f9e7e">${sheet.sel.includes(e.id) ? ic('check', 20) : ''}</div>
+        <div class="t"><b>${esc(e.title)}</b><span>${dateFmt(e.ts)}</span></div><div class="v">-${money(e.total)}</div></div>`).join('')}</div>
+      <div class="acts" style="margin-top:14px"><button class="btn main" data-act="mergeDo" ${sel.length > 1 ? '' : 'disabled'}>ادمج ${sel.length > 1 ? sel.length + ' عناصر · ' + money(tot) + ' ج.م' : ''}</button></div></div>`;
   } else if (sheet.type === 'del') {
     let title = '', msg = '';
     if (sheet.kind === 'exp') { const e = S.expenses.find(x => x.id === sheet.id); if (!e) return ''; title = 'حذف المصروف؟'; msg = `"${esc(e.title)}" · ${money(e.total)} ج.م هيرجعوا للمحفظة.`; }
@@ -257,6 +266,21 @@ document.addEventListener('click', ev => {
   else if (a === 'syncCopy') { const c = window.__sync.state().code; try { navigator.clipboard.writeText(c).then(() => { toast('اتنسخ'); }, () => { sheet.show = true; render(); }); } catch (e) { sheet.show = true; } }
   else if (a === 'syncNow') { window.__sync.pull(); }
   else if (a === 'syncOff') { window.__sync.off(); }
+  else if (a === 'mergeOpen') sheet = { type: 'merge', cat: d.id, name: '', sel: S.expenses.filter(e => e.cat === d.id).map(e => e.id) };
+  else if (a === 'mergeTog') { const i = sheet.sel.indexOf(d.id); if (i > -1) sheet.sel.splice(i, 1); else sheet.sel.push(d.id); }
+  else if (a === 'mergeDo') {
+    const pick = S.expenses.filter(e => e.cat === sheet.cat && sheet.sel.includes(e.id));
+    if (pick.length < 2) return;
+    const items = []; pick.forEach(e => { if (e.items && e.items.length) e.items.forEach(i => items.push({ label: i.label, amount: i.amount })); else items.push({ label: e.title, amount: e.total }); });
+    const total = Math.round(pick.reduce((a, b) => a + b.total, 0) * 100) / 100;
+    const kinds = [...new Set(pick.map(e => e.kind))];
+    const title = (sheet.name || '').trim() || pick[0].title;
+    const first = S.expenses.findIndex(e => sheet.sel.includes(e.id) && e.cat === sheet.cat);
+    const merged = { id: uid(), cat: sheet.cat, kind: kinds.length === 1 ? kinds[0] : 'simple', title, items, total, ts: Math.max(...pick.map(e => e.ts)) };
+    S.expenses = S.expenses.filter(e => !pick.includes(e));
+    S.expenses.splice(Math.min(first, S.expenses.length), 0, merged);
+    openItem = merged.id; save(); sheet = null; toast('اتجمّعوا');
+  }
   else if (a === 'doUpdate') { if (upd && window.Android && window.Android.installUpdate) { upd.busy = true; window.Android.installUpdate(); } }
   else if (a === 'tab') { tab = d.id; sheet = null; }
   else if (a === 'plus') sheet = { type: 'plus' };
