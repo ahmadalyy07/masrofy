@@ -8,7 +8,7 @@
   var info = { msg: '', busy: false, detail: '' };
   var keyCache = null, idCache = null, pushTimer = null, running = false;
   var saveSt = function () { try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) {} };
-  var ui = function () { try { window.__app && window.__app.render(); } catch (e) {} };
+  var ui = function () { try { var ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) return; window.__app && window.__app.render(); } catch (e) {} };
   var norm = function (c) { return String(c || '').toUpperCase().replace(/[^A-Z2-9]/g, ''); };
   var fmt = function (c) { return c.replace(/(.{4})(?=.)/g, '$1-'); };
   var b64 = function (u) { var s = '', i; for (i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); };

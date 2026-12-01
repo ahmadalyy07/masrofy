@@ -230,8 +230,10 @@ function render() {
   const app = document.getElementById('app');
   const body = tab === 'home' ? homeView() : tab === 'expenses' ? expensesView() : savingsView();
   const sc = app.querySelector('.screen'); const st = sc ? sc.scrollTop : 0;
+  const fa = document.activeElement; const fid = fa && fa.id && /^(INPUT|TEXTAREA)$/.test(fa.tagName) ? fa.id : null; let fs = 0, fe = 0; try { if (fid) { fs = fa.selectionStart; fe = fa.selectionEnd; } } catch (e) {}
   app.innerHTML = body + updBanner() + tabs() + sheetView() + (toastMsg ? `<div class="toast">${esc(toastMsg)}</div>` : '');
   const ns = app.querySelector('.screen'); if (ns && sc) ns.scrollTop = st;
+  if (fid) { const nf = document.getElementById(fid); if (nf) { try { nf.focus(); nf.setSelectionRange(fs, fe); } catch (e) {} } }
   if (!sheet) shown = null;
   syncHist();
 }
