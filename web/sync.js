@@ -3,9 +3,9 @@
   var LS = 'wallet.sync', BK = 'wallet.syncbackup';
   var ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   var enc = new TextEncoder(), dec = new TextDecoder();
-  var st = { code: '', upd: '', dirty: false, lt: 0, last: 0 };
+  var st = { code: '', upd: '', dirty: false, lt: 0, last: 0 }, seq = 0, again = false;
   try { var raw = JSON.parse(localStorage.getItem(LS)); if (raw && raw.code) st = Object.assign(st, raw); } catch (e) {}
-  var info = { msg: '', busy: false };
+  var info = { msg: '', busy: false, detail: '' };
   var keyCache = null, idCache = null, pushTimer = null, running = false;
   var saveSt = function () { try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) {} };
   var ui = function () { try { window.__app && window.__app.render(); } catch (e) {} };
@@ -44,13 +44,17 @@
   }
   async function putRemote() {
     var S = window.__app.get();
+    var mySeq = seq;
     var body = { fields: { rev: { integerValue: String((st.rev || 0) + 1) }, ts: { integerValue: String(Date.now()) }, data: { stringValue: await encrypt({ s: S, t: st.lt || Date.now() }) } } };
     var q = st.upd ? '&currentDocument.updateTime=' + encodeURIComponent(st.upd) : '&currentDocument.exists=false';
     var r = await fetch(url(q), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (r.status === 400 || r.status === 409 || r.status === 412) return 'conflict';
+    if (r.status === 409 || r.status === 412) return 'conflict';
+    if (r.status === 400) { var tx = ''; try { tx = await r.text(); } catch (e) {} if (/FAILED_PRECONDITION|ALREADY_EXISTS|precondition/i.test(tx)) return 'conflict'; throw new Error('http400 ' + tx.slice(0, 80)); }
     if (!r.ok) throw new Error('http' + r.status);
     var j = await r.json();
-    st.upd = j.updateTime; st.rev = (st.rev || 0) + 1; st.dirty = false; st.last = Date.now(); saveSt();
+    st.upd = j.updateTime; st.rev = (st.rev || 0) + 1; st.last = Date.now();
+    if (mySeq === seq) st.dirty = false; else again = true;
+    saveSt();
     return 'ok';
   }
   function adopt(R) {
@@ -60,7 +64,8 @@
   }
 
   async function cycle(force) {
-    if (!st.code || !ok() || running) return;
+    if (!st.code || !ok()) return;
+    if (running) { again = true; return; }
     running = true; info.busy = true;
     try {
       await ensureKey();
@@ -82,17 +87,21 @@
         info.msg = '';
       } else { st.last = Date.now(); saveSt(); info.msg = ''; }
     } catch (e) {
-      info.msg = /decrypt|Operation/i.test(String(e && (e.name + e.message))) ? 'الكود مش مطابق' : 'مفيش نت أو فيه مشكلة، هحاول تاني';
+      var em = String(e && (e.name + ' ' + e.message));
+      info.detail = em.slice(0, 120);
+      info.msg = /OperationError|decrypt/i.test(em) ? 'الكود مش مطابق' : /http(401|403)/.test(em) ? 'السيرفر رفض الطلب (' + em.slice(0, 40) + ')' : 'مفيش نت أو فيه مشكلة، هحاول تاني';
+      if (!/OperationError|decrypt/i.test(em)) again = false;
     }
     running = false; info.busy = false; ui();
+    if (again && !info.msg) { again = false; setTimeout(function () { cycle(); }, 300); }
   }
 
   var api = {
     available: function () { return ok(); },
-    state: function () { return { on: !!st.code, code: st.code ? fmt(st.code) : '', last: st.last, msg: info.msg, busy: info.busy, ready: ok(), dirty: st.dirty }; },
+    state: function () { return { on: !!st.code, code: st.code ? fmt(st.code) : '', last: st.last, msg: info.msg, detail: info.detail, busy: info.busy, ready: ok(), dirty: st.dirty }; },
     changed: function () {
       if (!st.code) return;
-      st.dirty = true; st.lt = Date.now(); saveSt();
+      st.dirty = true; seq++; st.lt = Date.now(); saveSt();
       clearTimeout(pushTimer); pushTimer = setTimeout(function () { cycle(); }, 1500);
     },
     pull: function () { return cycle(); },
@@ -100,7 +109,7 @@
       if (!ok()) { info.msg = 'المزامنة مش متاحة دلوقتي'; ui(); return; }
       var a = crypto.getRandomValues(new Uint8Array(20)), c = '', i;
       for (i = 0; i < 20; i++) c += ALPHA[a[i] % 32];
-      st = { code: c, upd: '', dirty: true, lt: Date.now(), last: 0, rev: 0 }; keyCache = null; saveSt(); ui();
+      seq++; st = { code: c, upd: '', dirty: true, lt: Date.now(), last: 0, rev: 0 }; keyCache = null; saveSt(); ui();
       await cycle(true);
     },
     join: async function (code) {

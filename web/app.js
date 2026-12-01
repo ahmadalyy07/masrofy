@@ -162,7 +162,7 @@ const syncSheet = () => {
     ${q.msg ? `<p class="sub" style="font-size:14px;margin:10px 4px 0;color:#d9667f">${esc(q.msg)}</p>` : ''}</div>`;
   const st = q.msg ? esc(q.msg) : q.busy ? 'بيزامن...' : q.dirty ? 'في تغييرات مستنية ترفع' : q.last ? 'متزامن · ' + new Date(q.last).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }) : 'جاهز';
   return `<div class="sheet">${sheetHead('المزامنة')}
-    <div class="card sumcard"><div class="sub">الحالة</div><div class="big" style="font-size:20px">${st}</div></div>
+    <div class="card sumcard"><div class="sub">الحالة</div><div class="big" style="font-size:20px">${st}</div>${q.detail && q.msg ? `<div class="sub" style="font-size:11px;direction:ltr;margin-top:6px">${esc(q.detail)}</div>` : ''}</div>
     <div class="sectitle" style="margin-top:16px">الكود بتاعك</div>
     <div class="card"><div style="font-family:ui-monospace,Menlo,monospace;direction:ltr;text-align:center;font-size:17px;letter-spacing:1px;padding:6px 0;word-break:break-all">${sheet.show ? q.code : '••••-••••-••••-••••-••••'}</div></div>
     <div class="acts" style="margin-top:12px"><button class="btn soft" data-act="syncShow">${sheet.show ? 'اخفي' : 'اظهر الكود'}</button><button class="btn soft" data-act="syncCopy">انسخ</button></div>
