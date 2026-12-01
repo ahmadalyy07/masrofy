@@ -255,10 +255,11 @@ function addExpense(e) { S.expenses.unshift(e); S.wallet = Math.round((S.wallet 
 
 const fixCaret = t => { try { if (t && t.tagName === 'INPUT' && t.type !== 'number' && t.value.length > 0 && t.selectionStart === 0 && t.selectionEnd === 0) t.setSelectionRange(t.value.length, t.value.length); } catch (e) {} };
 document.addEventListener('input', e => {
-  if (e.isComposing) return;
-  if (/^insert(Text|Replacement|FromPaste)?$/.test(e.inputType || '')) fixCaret(e.target);
+  if (!/^insert/.test(e.inputType || 'insertText')) return;
+  const t = e.target; fixCaret(t); setTimeout(() => fixCaret(t), 0); requestAnimationFrame(() => fixCaret(t));
 });
-document.addEventListener('compositionend', e => { setTimeout(() => fixCaret(e.target), 0); });
+document.addEventListener('compositionupdate', e => { const t = e.target; setTimeout(() => fixCaret(t), 0); });
+document.addEventListener('compositionend', e => { const t = e.target; fixCaret(t); setTimeout(() => fixCaret(t), 0); });
 document.addEventListener('input', e => {
   if (e.target.id === 'nm' && sheet) {
     sheet.name = e.target.value;
