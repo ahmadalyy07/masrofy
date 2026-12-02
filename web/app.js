@@ -91,7 +91,6 @@ const homeView = () => {
         <div class="lbl">الي في المحفظة</div>
         <div class="amt">${reveal ? money(S.wallet) : '*****'}<small>ج.م</small></div>
         <div class="hint">صرفت النهاردة ${reveal ? money(todayTotal()) : '***'} ج.م · دوس مرتين</div>
-        <button class="wedit" data-act="editWallet" aria-label="تعديل">${ic('edit', 16)}</button>
       </div>
       <button class="plus" data-act="plus" aria-label="إضافة">${ic('plus', 28)}<span>إضافة</span></button>
     </div>
