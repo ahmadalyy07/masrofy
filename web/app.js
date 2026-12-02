@@ -26,6 +26,7 @@ const P = {
   receipt:'<path d="M6 3.5h12v17l-2.4-1.6-1.8 1.6-1.8-1.6-1.8 1.6-1.8-1.6L6 20.5z"/><path d="M9 8.5h6M9 12h6"/>',
   save:'<path d="M12 20.5V12M12 12c0-3-2-5-5.5-5 0 3.2 2 5 5.5 5zM12 14.5c0-2.6 1.8-4.5 5-4.5 0 3-1.8 4.5-5 4.5z"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
+  flag:'<path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/>',
   spark:'<path d="M12 4l1.8 4.9L19 10.7l-5.2 1.8L12 17.5l-1.8-5L5 10.7l5.2-1.8z"/>',
   cash:'<rect x="3" y="6.5" width="18" height="11" rx="3"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 10v4M17.5 10v4"/>',
   undo:'<path d="M9 7L4.5 11.5 9 16"/><path d="M5 11.5h8a5.5 5.5 0 0 1 0 11" transform="translate(0 -3)"/>',
@@ -104,14 +105,14 @@ const expItem = (e, arch) => {
   const c = CATS[e.cat] || CATS.me;
   const sub = e.items && e.items.length ? e.items.map(i => `${esc(i.label)} ${money(i.amount)}`).join(' + ') : '';
   const open = openItem === e.id;
-  return `<div class="item2"><div class="item" data-act="togItem" data-id="${e.id}"><div class="dot" style="background:${{work:'#c3d6fb',home:'#fbd5b8',me:'#c4e8dc',mom:'#f6c6d3'}[e.cat]}">${ic(c.ic, 20)}</div>
+  return `<div class="item2"><div class="swrap"><div class="swp"><button class="swe" data-act="renOpen" data-id="${e.id}" data-aid="${aid}">${ic('edit', 18)}<span>تعديل</span></button><button class="swd" data-act="delExp" data-id="${e.id}" data-aid="${aid}">${ic('trash', 18)}<span>حذف</span></button></div><div class="item" data-act="togItem" data-id="${e.id}"><div class="dot" style="background:${{work:'#c3d6fb',home:'#fbd5b8',me:'#c4e8dc',mom:'#f6c6d3'}[e.cat]}">${ic(c.ic, 20)}</div>
     <div class="t"><b>${esc(e.title)}</b><span>${dateFmt(e.ts)} · ${c.name}${sub ? ' · ' + sub : ''}</span></div>
-    <div class="v">-${money(e.total)}</div><i class="chev ${open ? 'up' : ''}">${ic('chev', 16)}</i><button class="del" data-act="delExp" data-id="${e.id}" data-aid="${aid}" aria-label="حذف">${ic('trash', 18)}</button></div>
+    <div class="v">-${money(e.total)}</div><i class="chev ${open ? 'up' : ''}">${ic('chev', 16)}</i><button class="del" data-act="delExp" data-id="${e.id}" data-aid="${aid}" aria-label="حذف">${ic('trash', 18)}</button></div></div>
     ${open ? `<div class="det"><div><span>القسم</span><b>${c.name}${e.kind === 'trip' ? ' · مشوار' : e.kind === 'product' ? ' · منتج' : ''}</b></div>
       <div><span>التاريخ</span><b>${dateFmt(e.ts)}</b></div>
       ${e.items && e.items.length ? e.items.map(i => `<div><span>${esc(i.label)}${i.ts ? ' · ' + dateFmt(i.ts) : ''}</span><b>${money(i.amount)} ج.م</b></div>`).join('') : ''}
       <div><span>الإجمالي</span><b>${money(e.total)} ج.م</b></div>
-      <button class="renbtn" data-act="renOpen" data-id="${e.id}" data-aid="${aid}">${ic('edit', 15)} غيّر الاسم</button>
+      <button class="renbtn" data-act="renOpen" data-id="${e.id}" data-aid="${aid}">${ic('edit', 15)} تعديل</button>
       <button class="delbtn" data-act="delExp" data-id="${e.id}" data-aid="${aid}">${ic('trash', 15)} ${arch ? 'احذف من الأرشيف' : 'احذف ورجّع الفلوس للمحفظة'}</button></div>` : ''}</div>`;
 };
 
@@ -136,9 +137,18 @@ const expensesView = () => {
   </div>`;
 };
 
+const goalCard = () => {
+  const g = S.goal;
+  if (!g || !(g.target > 0)) return `<button class="card goal add" data-act="goalOpen"><div class="gi">${ic('flag', 22)}</div><div class="gt"><b>حدد هدف للتحويشة</b><span>مثلا موتوسيكل جديد</span></div><i class="chev">${ic('chev', 16)}</i></button>`;
+  const cur = Math.max(0, savingsTotal()), pct = Math.min(100, Math.floor(cur / g.target * 100)), left = Math.max(0, g.target - cur), done = cur >= g.target;
+  return `<div class="card goal"><div class="gh"><div class="gi">${ic('flag', 22)}</div><div class="gt"><b>${esc(g.name)}</b><span>${done ? 'وصلت للهدف' : 'هدف التحويشة'}</span></div><div class="gpct">${pct}%</div><button class="gedit" data-act="goalOpen" aria-label="تعديل الهدف">${ic('edit', 16)}</button></div>
+    <div class="gbar"><i style="width:${pct}%"></i></div>
+    <div class="gf"><span>${money(cur)} من ${money(g.target)} ج.م</span><span>${done ? 'مبروك' : 'فاضل ' + money(left) + ' ج.م'}</span></div></div>`;
+};
 const savingsView = () => `<div class="screen"><h1>التحويشة</h1>
   <div class="card sumcard"><div class="sub">إجمالي التحويشة</div><div class="big">${money(savingsTotal())} <small class="sub">ج.م</small></div>
     <div class="acts" style="margin-top:16px"><button class="btn main" data-act="open" data-t="addsav">ضيف للتحويشة</button><button class="btn soft" data-act="withdraw" ${savingsTotal() > 0 ? '' : 'disabled'}>حوّل للمحفظة</button></div></div>
+  ${goalCard()}
   ${S.savings.length ? `<div class="card">${S.savings.map(s => `<div class="item"><div class="dot" style="background:#dcf3ec">${ic(s.amount >= 0 ? 'save' : 'undo', 20)}</div>
     <div class="t"><b>${esc(s.note)}</b><span>${dateFmt(s.ts)}</span></div><div class="v ${s.amount >= 0 ? 'pos' : ''}">${s.amount >= 0 ? '+' : ''}${money(s.amount)}</div><button class="del" data-act="delSav" data-id="${s.id}" aria-label="حذف">${ic('trash', 18)}</button></div>`).join('')}</div>` : `<div class="card"><div class="empty">التحويشة فاضية<br>دوس + واختار "قبض جديد"</div></div>`}
 </div>`;
@@ -221,10 +231,19 @@ const sheetView = () => {
       <div class="card" style="max-height:44vh;overflow:auto">${list.map(e => `<div class="item" data-act="mergeTog" data-id="${e.id}"><div class="dot" style="background:${sheet.sel.includes(e.id) ? '#c4e8dc' : 'transparent'};border:1.5px solid #9fb0d6;color:#2f9e7e">${sheet.sel.includes(e.id) ? ic('check', 20) : ''}</div>
         <div class="t"><b>${esc(e.title)}</b><span>${dateFmt(e.ts)}</span></div><div class="v">-${money(e.total)}</div></div>`).join('')}</div>
       <div class="acts" style="margin-top:14px"><button class="btn main" data-act="mergeDo" ${sel.length > 1 && (sheet.name || '').trim() ? '' : 'disabled'}>${sel.length > 1 && !(sheet.name || '').trim() ? 'اكتب الاسم الأول' : 'ادمج'} ${sel.length > 1 && (sheet.name || '').trim() ? sel.length + ' عناصر · ' + money(tot) + ' ج.م' : ''}</button></div></div>`;
+  } else if (sheet.type === 'goal') {
+    const ok = (sheet.name || '').trim() && num(sheet.amt) > 0;
+    body = `<div class="sheet full">${sheetHead('هدف التحويشة')}<div class="flowtop">
+      <input class="field" id="nm" placeholder="اسم الهدف (مثلا موتوسيكل جديد)" value="${esc(sheet.name)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" dir="rtl" enterkeyhint="done"></div>
+      <div class="sub" style="text-align:center;font-size:13px;margin-top:2px">المبلغ المطلوب</div>
+      ${display(sheet.amt)}${keypad()}
+      <div class="acts">${S.goal ? '<button class="btn soft" data-act="goalDel">امسح الهدف</button>' : ''}<button class="btn main" data-act="goalSave" ${ok ? '' : 'disabled'}>حفظ الهدف</button></div></div>`;
   } else if (sheet.type === 'rename') {
-    body = `<div class="sheet">${sheetHead('غيّر الاسم')}<div class="flowtop">
+    const rok = (sheet.name || '').trim() && (!sheet.hasAmt || num(sheet.amt) > 0);
+    body = `<div class="sheet ${sheet.hasAmt ? 'full' : ''}">${sheetHead(sheet.hasAmt ? 'تعديل المصروف' : 'غيّر الاسم')}<div class="flowtop">
       <input class="field" id="nm" placeholder="الاسم" value="${esc(sheet.name)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" dir="rtl" enterkeyhint="done"></div>
-      <div class="acts"><button class="btn main" data-act="renameDo" ${(sheet.name || '').trim() ? '' : 'disabled'}>حفظ</button></div></div>`;
+      ${sheet.hasAmt ? display(sheet.amt) + keypad() : ''}
+      <div class="acts"><button class="btn main" data-act="renameDo" ${rok ? '' : 'disabled'}>حفظ</button></div></div>`;
   } else if (sheet.type === 'del') {
     let title = '', msg = '';
     if (sheet.kind === 'exp') { const e = S.expenses.find(x => x.id === sheet.id); if (!e) return ''; title = 'حذف المصروف؟'; msg = `"${esc(e.title)}" · ${money(e.total)} ج.م هيرجعوا للمحفظة.`; }
@@ -284,7 +303,9 @@ document.addEventListener('input', e => {
       m.textContent = ok ? 'ادمج ' + list.length + ' عناصر · ' + money(tot) + ' ج.م' : 'اكتب الاسم الأول';
     }
     const r = document.querySelector('[data-act=renameDo]');
-    if (r) r.disabled = !ok;
+    if (r) r.disabled = !ok || (sheet.hasAmt && num(sheet.amt) <= 0);
+    const gs = document.querySelector('[data-act=goalSave]');
+    if (gs) gs.disabled = !ok || num(sheet.amt) <= 0;
   }
 });
 
@@ -307,6 +328,34 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target &&
   document.addEventListener('touchstart', e => { const s = sc(); if (busy || sheet || !s || s.scrollTop > 0 || e.touches.length !== 1) { y0 = null; return; } y0 = e.touches[0].clientY; pull = 0; }, { passive: true });
   document.addEventListener('touchmove', e => { if (y0 === null) return; const d = e.touches[0].clientY - y0; if (d <= 0) { pull = 0; setBar(0); return; } pull = Math.min(d, 140); setBar(Math.min(pull * 0.5, 60), pull > 90 ? 'سيب عشان يتحدّث' : 'اسحب لتحت للتحديث'); }, { passive: true });
   document.addEventListener('touchend', () => { if (y0 === null) return; const go = pull > 90; y0 = null; if (go) doRefresh(); else setBar(0); }, { passive: true });
+})();
+(function () {
+  let sx = 0, sy = 0, row = null, sw = false, off = 0, last = 0, openRow = null;
+  const W = 150;
+  const shut = r => { if (!r) return; r.style.transition = 'transform .2s'; r.style.transform = ''; r.parentNode.classList.remove('sw'); if (openRow === r) openRow = null; };
+  document.addEventListener('touchstart', e => {
+    const it = e.target.closest ? e.target.closest('.swrap > .item') : null;
+    if (openRow && (!it || it !== openRow) && !e.target.closest('.swp')) shut(openRow);
+    if (!it || e.touches.length !== 1) { row = null; return; }
+    row = it; sx = e.touches[0].clientX; sy = e.touches[0].clientY; sw = false; off = 0;
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!row) return;
+    const dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
+    if (!sw) { if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.5) { sw = true; row.parentNode.classList.add('sw'); row.style.transition = 'none'; } else if (Math.abs(dy) > 12) { row = null; return; } else return; }
+    const base = openRow === row ? W : 0;
+    off = Math.max(0, Math.min(W, base + dx)); row.style.transform = 'translateX(' + off + 'px)';
+  }, { passive: true });
+  document.addEventListener('touchend', () => {
+    if (!row) return;
+    if (sw) { last = Date.now(); row.style.transition = 'transform .2s'; if (off > W * 0.45) { row.style.transform = 'translateX(' + W + 'px)'; if (openRow && openRow !== row) shut(openRow); openRow = row; } else shut(row); }
+    row = null; sw = false;
+  }, { passive: true });
+  document.addEventListener('click', ev => {
+    if (Date.now() - last < 350) { ev.stopPropagation(); ev.preventDefault(); return; }
+    const it = ev.target.closest('.swrap > .item');
+    if (it && it === openRow) { shut(openRow); ev.stopPropagation(); ev.preventDefault(); }
+  }, true);
 })();
 document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-act]'); if (!el) return;
@@ -345,14 +394,19 @@ document.addEventListener('click', ev => {
   else if (a === 'renOpen') {
     const list = d.aid ? ((S.archive.find(x => x.id === d.aid) || {}).expenses || []) : S.expenses;
     const e = list.find(x => x.id === d.id); if (!e) return;
-    sheet = { type: 'rename', id: d.id, aid: d.aid || '', name: e.title };
+    const ha = !d.aid && !(e.items && e.items.length);
+    sheet = { type: 'rename', id: d.id, aid: d.aid || '', name: e.title, hasAmt: ha, amt: ha ? String(e.total) : '' };
   }
   else if (a === 'renameDo') {
     const nm = (sheet.name || '').trim(); if (!nm) return;
     const list = sheet.aid ? ((S.archive.find(x => x.id === sheet.aid) || {}).expenses || []) : S.expenses;
-    const e = list.find(x => x.id === sheet.id); if (e) { e.title = nm; save(); toast('اتغير الاسم'); }
+    const e = list.find(x => x.id === sheet.id);
+    if (e) { e.title = nm; if (sheet.hasAmt && num(sheet.amt) > 0 && num(sheet.amt) !== e.total) { const nt = Math.round(num(sheet.amt) * 100) / 100; S.wallet = Math.round((S.wallet + e.total - nt) * 100) / 100; e.total = nt; } save(); toast('اتعدّل'); }
     sheet = null;
   }
+  else if (a === 'goalOpen') sheet = { type: 'goal', name: S.goal ? S.goal.name : '', amt: S.goal ? String(S.goal.target) : '' };
+  else if (a === 'goalSave') { const nm = (sheet.name || '').trim(), t = num(sheet.amt); if (!nm || t <= 0) return; S.goal = { name: nm, target: t }; save(); sheet = null; toast('اتحفظ الهدف'); }
+  else if (a === 'goalDel') { delete S.goal; save(); sheet = null; toast('اتمسح الهدف'); }
   else if (a === 'doUpdate') { if (upd && window.Android && window.Android.installUpdate) { upd.busy = true; window.Android.installUpdate(); } }
   else if (a === 'tab') { tab = d.id; sheet = null; }
   else if (a === 'plus') sheet = { type: 'plus' };

@@ -43,3 +43,9 @@ body{background:linear-gradient(160deg,#101a30 0%,#131c33 45%,#11242b 100%) fixe
 .renbtn{color:#a9c1f5;background:rgba(123,159,238,.16)}
 
 #ptr{color:#a9c1f5;background:linear-gradient(#17223a,rgba(23,34,58,0))}
+
+.gbar{background:rgba(255,255,255,.1)}
+.goal .gi{background:linear-gradient(135deg,#27406d,#235449);color:#a9c9ff}
+.goal .gedit{background:rgba(123,159,238,.16)}
+.goal.add{border-color:rgba(160,180,240,.35)}
+.swrap.sw>.item,.swrap>.item[style*="translate"]{background:#17213a}
