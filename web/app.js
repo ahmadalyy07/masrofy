@@ -136,12 +136,16 @@ const expensesView = () => {
   </div>`;
 };
 
+const GST = [[0, [229, 72, 77]], [25, [240, 138, 36]], [50, [232, 197, 42]], [75, [140, 198, 63]], [100, [47, 180, 124]]];
+const gcol = p => { p = Math.max(0, Math.min(100, p)); for (let i = 1; i < GST.length; i++) { if (p <= GST[i][0]) { const a = GST[i - 1], b = GST[i], t = (p - a[0]) / (b[0] - a[0]); return a[1].map((v, k) => Math.round(v + (b[1][k] - v) * t)); } } return GST[4][1]; };
+const gcss = c => 'rgb(' + c.join(',') + ')';
+const ggrad = p => { const st = [gcss(GST[0][1]) + ' 0%']; if (p > 0) { GST.forEach(x => { if (x[0] > 0 && x[0] < p) st.push(gcss(x[1]) + ' ' + (x[0] / p * 100).toFixed(1) + '%'); }); st.push(gcss(gcol(p)) + ' 100%'); } else st.push(gcss(GST[0][1]) + ' 100%'); return 'linear-gradient(to left,' + st.join(',') + ')'; };
 const goalCard = () => {
   const g = S.goal;
   if (!g || !(g.target > 0)) return `<button class="card goal add" data-act="goalOpen"><div class="gi">${ic('flag', 22)}</div><div class="gt"><b>حدد هدف للتحويشة</b><span>مثلا موتوسيكل جديد</span></div><i class="chev">${ic('chev', 16)}</i></button>`;
   const cur = Math.max(0, savingsTotal() + (S.wallet || 0)), pct = Math.min(100, Math.floor(cur / g.target * 100)), left = Math.max(0, g.target - cur), done = cur >= g.target;
-  return `<div class="card goal"><div class="gh"><div class="gi">${ic('flag', 22)}</div><div class="gt"><b>${esc(g.name)}</b><span>${done ? 'وصلت للهدف' : 'التحويشة + المحفظة'}</span></div><div class="gpct">${pct}%</div><button class="gedit" data-act="goalOpen" aria-label="تعديل الهدف">${ic('edit', 16)}</button></div>
-    <div class="gbar"><i style="width:${pct}%"></i></div>
+  return `<div class="card goal"><div class="gh"><div class="gi">${ic('flag', 22)}</div><div class="gt"><b>${esc(g.name)}</b><span>${done ? 'وصلت للهدف' : 'التحويشة + المحفظة'}</span></div><div class="gpct" style="color:${gcss(gcol(pct))}">${pct}%</div><button class="gedit" data-act="goalOpen" aria-label="تعديل الهدف">${ic('edit', 16)}</button></div>
+    <div class="gbar"><i style="width:${pct}%;background:${ggrad(pct)}"></i></div>
     <div class="gf"><span>${money(cur)} من ${money(g.target)} ج.م</span><span>${done ? 'مبروك' : 'فاضل ' + money(left) + ' ج.م'}</span></div></div>`;
 };
 const savingsView = () => `<div class="screen"><h1>التحويشة</h1>
