@@ -105,11 +105,11 @@ const expItem = (e, arch) => {
   const sub = e.items && e.items.length ? e.items.map(i => `${esc(i.label)} ${money(i.amount)}`).join(' + ') : '';
   const open = openItem === e.id;
   return `<div class="item2"><div class="item" data-act="togItem" data-id="${e.id}"><div class="dot" style="background:${{work:'#c3d6fb',home:'#fbd5b8',me:'#c4e8dc',mom:'#f6c6d3'}[e.cat]}">${ic(c.ic, 20)}</div>
-    <div class="t"><b>${esc(e.title)}</b><span>${c.name}${sub ? ' · ' + sub : ''}</span></div>
+    <div class="t"><b>${esc(e.title)}</b><span>${dateFmt(e.ts)} · ${c.name}${sub ? ' · ' + sub : ''}</span></div>
     <div class="v">-${money(e.total)}</div><i class="chev ${open ? 'up' : ''}">${ic('chev', 16)}</i><button class="del" data-act="delExp" data-id="${e.id}" data-aid="${aid}" aria-label="حذف">${ic('trash', 18)}</button></div>
     ${open ? `<div class="det"><div><span>القسم</span><b>${c.name}${e.kind === 'trip' ? ' · مشوار' : e.kind === 'product' ? ' · منتج' : ''}</b></div>
       <div><span>التاريخ</span><b>${dateFmt(e.ts)}</b></div>
-      ${e.items && e.items.length ? e.items.map(i => `<div><span>${esc(i.label)}</span><b>${money(i.amount)} ج.م</b></div>`).join('') : ''}
+      ${e.items && e.items.length ? e.items.map(i => `<div><span>${esc(i.label)}${i.ts ? ' · ' + dateFmt(i.ts) : ''}</span><b>${money(i.amount)} ج.م</b></div>`).join('') : ''}
       <div><span>الإجمالي</span><b>${money(e.total)} ج.م</b></div>
       <button class="renbtn" data-act="renOpen" data-id="${e.id}" data-aid="${aid}">${ic('edit', 15)} غيّر الاسم</button>
       <button class="delbtn" data-act="delExp" data-id="${e.id}" data-aid="${aid}">${ic('trash', 15)} ${arch ? 'احذف من الأرشيف' : 'احذف ورجّع الفلوس للمحفظة'}</button></div>` : ''}</div>`;
@@ -320,7 +320,7 @@ document.addEventListener('click', ev => {
   else if (a === 'mergeDo') {
     const pick = S.expenses.filter(e => e.cat === sheet.cat && sheet.sel.includes(e.id));
     if (pick.length < 2 || !(sheet.name || '').trim()) return;
-    const items = []; pick.forEach(e => { if (e.items && e.items.length) e.items.forEach(i => items.push({ label: i.label, amount: i.amount })); else items.push({ label: e.title, amount: e.total }); });
+    const items = []; pick.forEach(e => { if (e.items && e.items.length) e.items.forEach(i => items.push({ label: i.label, amount: i.amount, ts: i.ts || e.ts })); else items.push({ label: e.title, amount: e.total, ts: e.ts }); });
     const total = Math.round(pick.reduce((a, b) => a + b.total, 0) * 100) / 100;
     const kinds = [...new Set(pick.map(e => e.kind))];
     const title = (sheet.name || '').trim() || pick[0].title;
