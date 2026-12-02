@@ -15,6 +15,6 @@ window.__update = o => { upd = { name: o.versionName, notes: o.notes, busy: fals
 window.__updState = () => { if (upd) { upd.busy = false; render(); } };
 if (window.Android) { window.__drain(); try { window.Android.theme(window.__theme || 'light'); } catch (e) {} try { const u = window.Android.updateInfo(); if (u) window.__update(JSON.parse(u)); } catch (e) {} }
 """
-assert "\nrender();\n})();" in a
-a=a.replace("\nrender();\n})();","\n"+inj+"render();\ntry { if (window.Android) window.Android.sync(String(S.wallet), String(todayTotal())); } catch (e) {}\n})();")
+assert "\nrender();\nwindow.__day();\n})();" in a
+a=a.replace("\nrender();\nwindow.__day();\n})();","\n"+inj+"render();\nwindow.__day();\ntry { if (window.Android) window.Android.sync(String(S.wallet), String(todayTotal())); } catch (e) {}\n})();")
 open(A+'app.js','w').write(a)

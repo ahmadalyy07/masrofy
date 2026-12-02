@@ -14,6 +14,7 @@ public class MainActivity extends Activity {
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
     inst = this;
+    grabDay(getIntent());
     Window w = getWindow();
     w.setStatusBarColor(Color.parseColor("#d8e1fa"));
     w.setNavigationBarColor(Color.parseColor("#e3e8f8"));
@@ -45,6 +46,7 @@ public class MainActivity extends Activity {
         } });
       }
       @JavascriptInterface public String updateInfo() { return Updater.pending; }
+      @JavascriptInterface public String pendingDay() { String d = pendDay; pendDay = ""; return d; }
       @JavascriptInterface public String version() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; } }
       @JavascriptInterface public void installUpdate() { Updater.install(MainActivity.this, web); }
       @JavascriptInterface public void checkUpdate() { Updater.lastCheck = 0; Updater.check(MainActivity.this, web); }
@@ -62,9 +64,12 @@ public class MainActivity extends Activity {
     if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
     ReminderReceiver.schedule(this);
   }
+  static String pendDay = "";
+  void grabDay(Intent i) { try { if (i != null && i.hasExtra("day")) { pendDay = i.getStringExtra("day"); if (pendDay == null) pendDay = ""; i.removeExtra("day"); } } catch (Exception e) {} }
+  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); grabDay(i); if (web != null) web.evaluateJavascript("window.__day&&window.__day()", null); }
   @Override public void onBackPressed() {
     if (web.canGoBack()) web.goBack(); else super.onBackPressed();
   }
-  @Override protected void onResume() { super.onResume(); if (web != null) { web.evaluateJavascript("window.__drain&&window.__drain()", null); Updater.check(this, web); } }
+  @Override protected void onResume() { super.onResume(); if (web != null) { web.evaluateJavascript("window.__drain&&window.__drain()", null); web.evaluateJavascript("window.__day&&window.__day()", null); Updater.check(this, web); } }
   @Override protected void onPause() { super.onPause(); CookieManager.getInstance().flush(); }
 }

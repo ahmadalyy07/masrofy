@@ -45,7 +45,7 @@ public class ReminderReceiver extends BroadcastReceiver {
       : "ما سجّلتش مصروف النهاردة. لو صرفت حاجة، سجّلها قبل ما تنام.";
     NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
     if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new NotificationChannel(CH, "تذكير الليل", NotificationManager.IMPORTANCE_DEFAULT));
-    PendingIntent open = PendingIntent.getActivity(c, 78, new Intent(c, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    PendingIntent open = PendingIntent.getActivity(c, 78, new Intent(c, MainActivity.class).putExtra("day", today).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     Notification pub = mk(c).setSmallIcon(R.drawable.ic_notif).setContentTitle("Wallet").setContentText("تذكير هادي من Wallet").build();
     Notification n = mk(c).setSmallIcon(R.drawable.ic_notif).setContentTitle("Wallet").setContentText(body)
       .setStyle(new Notification.BigTextStyle().bigText(body)).setContentIntent(open).setAutoCancel(true)

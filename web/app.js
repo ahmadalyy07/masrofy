@@ -200,6 +200,18 @@ const sheetView = () => {
       ${display(sheet.amt)}${keypad()}
       <div class="acts">${trip ? `<button class="btn ok" data-act="addItem" ${pending ? '' : 'disabled'}>${ic('check', 20)} صح</button>` : ''}
       <button class="btn main" data-act="saveFlow" ${canSave ? '' : 'disabled'}>حفظ${tot > 0 && trip ? ' · ' + money(tot) : ''}</button></div></div>`;
+  } else if (sheet.type === 'day') {
+    const dk = ts => { const d = new Date(ts); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    const list = S.expenses.filter(e => dk(e.ts) === sheet.day).sort((x, y) => y.ts - x.ts);
+    const tot = list.reduce((q, w) => q + w.total, 0);
+    const dd = new Date(sheet.day + 'T12:00:00');
+    const ttl = isNaN(dd) ? 'مصاريف اليوم' : 'مصاريف ' + dd.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
+    const col = { work: '#c3d6fb', home: '#fbd5b8', me: '#c4e8dc', mom: '#f6c6d3' };
+    body = `<div class="sheet full">${sheetHead(ttl)}
+      <div class="card sumcard"><div class="sub">إجمالي اليوم · ${list.length} عنصر</div><div class="big">${money(tot)} <small>ج.م</small></div></div>
+      ${list.length ? `<div class="card" style="overflow:auto;flex:1;min-height:0">${list.map(e => { const c = CATS[e.cat] || CATS.me; const sub = e.items && e.items.length ? ' · ' + e.items.map(i => esc(i.label) + ' ' + money(i.amount)).join(' + ') : '';
+        return `<div class="item"><div class="dot" style="background:${col[e.cat] || col.me}">${ic(c.ic, 20)}</div><div class="t"><b>${esc(e.title)}</b><span>${new Date(e.ts).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })} · ${c.name}${sub}</span></div><div class="v">-${money(e.total)}</div></div>`; }).join('')}</div>` : '<p class="sub" style="margin:18px 6px">مفيش مصاريف متسجلة في اليوم ده.</p>'}
+      <div class="acts" style="margin-top:12px"><button class="btn soft" data-act="close">تمام</button></div></div>`;
   } else if (sheet.type === 'merge') {
     const list = S.expenses.filter(e => e.cat === sheet.cat);
     const sel = list.filter(e => sheet.sel.includes(e.id));
@@ -405,6 +417,8 @@ document.addEventListener('click', ev => {
   render();
 });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { /* kept simple: no offline cache */ }
+window.__day = () => { try { if (window.Android && window.Android.pendingDay) { const d = window.Android.pendingDay(); if (d) { sheet = { type: 'day', day: d }; tab = 'expenses'; render(); } } } catch (e) {} };
 window.__app = { get: () => S, set: v => { S = v; if (!S.archive) S.archive = []; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} render(); }, render: () => render() };
 render();
+window.__day();
 })();
