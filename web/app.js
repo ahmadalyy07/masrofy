@@ -62,6 +62,7 @@ const dateFmt = ts => new Date(ts).toLocaleDateString('ar-EG', { day: 'numeric',
 const todayTotal = () => { const d = new Date().toDateString(); return S.expenses.filter(e => new Date(e.ts).toDateString() === d).reduce((a, b) => a + b.total, 0); };
 const recentNames = k => [...new Set(S.expenses.filter(e => e.kind === k).map(e => e.title))].slice(0, 4);
 const savingsTotal = () => S.savings.reduce((a, b) => a + b.amount, 0);
+const cnt = n => n === 1 ? 'عنصر واحد' : n === 2 ? 'عنصرين' : n <= 10 ? n + ' عناصر' : n + ' عنصر';
 const toast = m => { toastMsg = m; clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastMsg = null; render(); }, 1800); };
 
 const keypad = () => `<div class="qa">${[10,20,50,100].map(v => `<button class="chip q" data-act="qa" data-v="${v}">${v}</button>`).join('')}</div><div class="pad">${['1','2','3','4','5','6','7','8','9'].map(k => `<button class="key" data-act="k" data-k="${k}">${k}</button>`).join('')}
@@ -120,18 +121,43 @@ const catGroups = list => Object.entries(CATS).map(([id, c]) => {
 }).filter(g => g.l.length);
 const groupCard = (g, key, arch) => { const open = openCat === key;
   return `<div class="card grp"><button class="grph" data-act="togCat" data-id="${key}"><div class="dot" style="background:${{work:'#c3d6fb',home:'#fbd5b8',me:'#c4e8dc',mom:'#f6c6d3'}[g.id]}">${ic(g.c.ic, 20)}</div>
-    <div class="t"><b>${g.c.name}</b><span>الإجمالي ${money(g.t)} ج.م · ${g.l.length} عنصر</span></div><i class="chev ${open ? 'up' : ''}">${ic('chev', 16)}</i></button>
+    <div class="t"><b>${g.c.name}</b><span>الإجمالي ${money(g.t)} ج.م · ${cnt(g.l.length)}</span></div><i class="chev ${open ? 'up' : ''}">${ic('chev', 16)}</i></button>
     ${open ? `<div class="grpb">${!arch && g.l.length > 1 ? `<button class="mergebtn" data-act="mergeOpen" data-id="${g.id}">${ic('archive', 16)} جمّع في عنصر واحد</button>` : ''}${g.l.map(e => expItem(e, arch)).join('')}</div>` : ''}</div>`; };
+
+const PIE = { work: '#8fb2f2', home: '#f0b183', me: '#7fceb5', mom: '#ec9fb4' };
+const pieCard = () => {
+  const gs = Object.entries(CATS).map(([id, c]) => ({ id, c, t: S.expenses.filter(e => e.cat === id).reduce((a, b) => a + b.total, 0) })).filter(g => g.t > 0).sort((a, b) => b.t - a.t);
+  const tot = gs.reduce((a, b) => a + b.t, 0);
+  if (!tot) return '';
+  const raw = gs.map(g => g.t / tot * 100), pc = raw.map(v => Math.floor(v));
+  let rest = 100 - pc.reduce((a, b) => a + b, 0);
+  const ord = raw.map((v, i) => [v - pc[i], i]).sort((a, b) => b[0] - a[0]);
+  for (let i = 0; i < rest; i++) pc[ord[i % ord.length][1]]++;
+  let acc = 0;
+  const gap = gs.length > 1 ? 1.6 : 0;
+  const segs = gs.map((g, i) => {
+    const len = raw[i] - gap, at = acc; acc += raw[i];
+    if (len < 0.4) return '';
+    return `<circle cx="60" cy="60" r="45" fill="none" stroke="${PIE[g.id]}" stroke-width="15" pathLength="100" stroke-dasharray="${len.toFixed(2)} 100" stroke-dashoffset="${(-at).toFixed(2)}" transform="rotate(-90 60 60)"/>`;
+  }).join('');
+  const pl = i => pc[i] === 0 ? '&lt;1%' : pc[i] + '%';
+  return `<div class="card piecard"><div class="pieh"><b>فلوسك راحت فين</b><span>مصروف الشهر · ${cnt(S.expenses.length)}</span></div>
+    <div class="piebody"><div class="piewrap"><svg viewBox="0 0 120 120" width="106" height="106">${segs}</svg>
+      <div class="piec"><b>${pc[0]}%</b><span>${gs[0].c.name}</span></div></div>
+      <div class="pieleg">${gs.map((g, i) => `<div class="pl"><i style="background:${PIE[g.id]}"></i><b>${g.c.name}</b><span>${money(g.t)}</span><em>${pl(i)}</em></div>`).join('')}</div>
+    </div></div>`;
+};
 
 const expensesView = () => {
   const total = S.expenses.reduce((a, b) => a + b.total, 0);
   const gs = catGroups(S.expenses);
   return `<div class="screen"><h1>المصروفات</h1>
     <div class="card sumcard"><div class="sub">إجمالي المصروف</div><div class="big">${money(total)} <small class="sub">ج.م</small></div></div>
+    ${pieCard()}
     ${gs.length ? gs.map(g => groupCard(g, 'cur-' + g.id, false)).join('') : `<div class="card"><div class="empty">لسه مفيش مصروفات<br>سجّل أول واحد من الرئيسية</div></div>`}
     ${S.archive.length ? `<div class="sectitle" style="margin-top:26px">الأرشيف</div>${S.archive.map(a => { const open = openArc === a.id;
       return `<div class="card grp"><button class="grph" data-act="togArc" data-id="${a.id}"><div class="dot" style="background:#dfe3f3">${ic('archive', 20)}</div>
-      <div class="t"><b>أرشيف شهر ${a.label}</b><span>الإجمالي ${money(a.total)} ج.م · ${a.expenses.length} عنصر</span></div><i class="chev ${open ? 'up' : ''}">${ic('chev', 16)}</i></button><button class="del arcdel" data-act="delArc" data-id="${a.id}" aria-label="حذف الأرشيف">${ic('trash', 18)}</button>
+      <div class="t"><b>أرشيف شهر ${a.label}</b><span>الإجمالي ${money(a.total)} ج.م · ${cnt(a.expenses.length)}</span></div><i class="chev ${open ? 'up' : ''}">${ic('chev', 16)}</i></button><button class="del arcdel" data-act="delArc" data-id="${a.id}" aria-label="حذف الأرشيف">${ic('trash', 18)}</button>
       ${open ? `<div class="grpb">${catGroups(a.expenses).map(g => groupCard(g, a.id + g.id, a.id)).join('')}</div>` : ''}</div>`; }).join('')}` : ''}
   </div>`;
 };
@@ -221,7 +247,7 @@ const sheetView = () => {
     const ttl = isNaN(dd) ? 'مصاريف اليوم' : 'مصاريف ' + dd.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
     const col = { work: '#c3d6fb', home: '#fbd5b8', me: '#c4e8dc', mom: '#f6c6d3' };
     body = `<div class="sheet full">${sheetHead(ttl)}
-      <div class="card sumcard"><div class="sub">إجمالي اليوم · ${list.length} عنصر</div><div class="big">${money(tot)} <small>ج.م</small></div></div>
+      <div class="card sumcard"><div class="sub">إجمالي اليوم · ${cnt(list.length)}</div><div class="big">${money(tot)} <small>ج.م</small></div></div>
       ${list.length ? `<div class="card" style="overflow:auto;flex:1;min-height:0">${list.map(e => { const c = CATS[e.cat] || CATS.me; const sub = e.items && e.items.length ? ' · ' + e.items.map(i => esc(i.label) + ' ' + money(i.amount)).join(' + ') : '';
         return `<div class="item"><div class="dot" style="background:${col[e.cat] || col.me}">${ic(c.ic, 20)}</div><div class="t"><b>${esc(e.title)}</b><span>${new Date(e.ts).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })} · ${c.name}${sub}</span></div><div class="v">-${money(e.total)}</div></div>`; }).join('')}</div>` : '<p class="sub" style="margin:18px 6px">مفيش مصاريف متسجلة في اليوم ده.</p>'}
       <div class="acts" style="margin-top:12px"><button class="btn soft" data-act="close">تمام</button></div></div>`;
@@ -233,7 +259,7 @@ const sheetView = () => {
       <input class="field" id="nm" placeholder="اسم العنصر الجديد" value="${esc(sheet.name)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" dir="rtl" enterkeyhint="done"></div>
       <div class="card" style="max-height:44vh;overflow:auto">${list.map(e => `<div class="item" data-act="mergeTog" data-id="${e.id}"><div class="dot" style="background:${sheet.sel.includes(e.id) ? '#c4e8dc' : 'transparent'};border:1.5px solid #9fb0d6;color:#2f9e7e">${sheet.sel.includes(e.id) ? ic('check', 20) : ''}</div>
         <div class="t"><b>${esc(e.title)}</b><span>${dateFmt(e.ts)}</span></div><div class="v">-${money(e.total)}</div></div>`).join('')}</div>
-      <div class="acts" style="margin-top:14px"><button class="btn main" data-act="mergeDo" ${sel.length > 1 && (sheet.name || '').trim() ? '' : 'disabled'}>${sel.length > 1 && !(sheet.name || '').trim() ? 'اكتب الاسم الأول' : 'ادمج'} ${sel.length > 1 && (sheet.name || '').trim() ? sel.length + ' عناصر · ' + money(tot) + ' ج.م' : ''}</button></div></div>`;
+      <div class="acts" style="margin-top:14px"><button class="btn main" data-act="mergeDo" ${sel.length > 1 && (sheet.name || '').trim() ? '' : 'disabled'}>${sel.length > 1 && !(sheet.name || '').trim() ? 'اكتب الاسم الأول' : 'ادمج'} ${sel.length > 1 && (sheet.name || '').trim() ? cnt(sel.length) + ' · ' + money(tot) + ' ج.م' : ''}</button></div></div>`;
   } else if (sheet.type === 'goal') {
     const ok = (sheet.name || '').trim() && num(sheet.amt) > 0;
     body = `<div class="sheet full">${sheetHead('هدف التحويشة')}<div class="flowtop">
@@ -303,7 +329,7 @@ document.addEventListener('input', e => {
       const list = S.expenses.filter(x => x.cat === sheet.cat && sheet.sel.includes(x.id));
       const tot = list.reduce((q, w) => q + w.total, 0);
       m.disabled = !(ok && list.length > 1);
-      m.textContent = ok ? 'ادمج ' + list.length + ' عناصر · ' + money(tot) + ' ج.م' : 'اكتب الاسم الأول';
+      m.textContent = ok ? 'ادمج ' + cnt(list.length) + ' · ' + money(tot) + ' ج.م' : 'اكتب الاسم الأول';
     }
     const r = document.querySelector('[data-act=renameDo]');
     if (r) r.disabled = !ok || (sheet.hasAmt && num(sheet.amt) <= 0);
