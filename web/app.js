@@ -5,7 +5,7 @@ const AKEY = 'masrofi.accts';
 const DKEY = id => 'masrofi.v1:' + id;
 const DEF_CATS = [
   { id: 'work', name: 'شغل', ic: 'work', bg: '#c3d6fb', deep: '#8fb2f2', hint: 'مشاوير ومنتجات', nameLabel: 'الاسم' },
-  { id: 'home', name: 'بيت', ic: 'home', bg: '#fbd5b8', deep: '#f0b183', hint: 'جبت ايه؟', nameLabel: 'جبت ايه؟' },
+  { id: 'home', name: 'بيت', ic: 'home', bg: '#fbd5b8', deep: '#f0b183', hint: 'مصروفات البيت', nameLabel: 'جبت ايه؟' },
   { id: 'me', name: 'شخصي', ic: 'me', bg: '#c4e8dc', deep: '#7fceb5', hint: 'مصاريفي', nameLabel: 'جبت إيه؟' },
   { id: 'mom', name: 'أمي', ic: 'mom', bg: '#f6c6d3', deep: '#ec9fb4', hint: 'لأمي', nameLabel: 'جبت إيه؟' },
 ];
@@ -150,7 +150,7 @@ const homeView = () => {
       <button class="plus" data-act="plus" aria-label="إضافة">${ic('plus', 28)}<span>إضافة</span></button>
     </div>
     <div class="sectitle-row"><div class="sectitle">اختار القسم</div><button class="mngbtn" data-act="catsOpen">${ic('edit', 13)} الأقسام</button></div>
-    <div class="cats">${S.cats.map(c => `<button class="cat" data-act="cat" data-id="${c.id}"><div class="ic" style="${isDk() ? 'background:linear-gradient(135deg,' + mix(c.deep, '#17213a', 0.5) + ',' + mix(c.deep, '#17213a', 0.7) + ');color:' + mix(c.bg, '#ffffff', 0.2) : 'background:linear-gradient(135deg,' + catLight(c) + ',' + c.bg + ');color:' + catInk(c)}">${ic(c.ic)}</div><div><b>${esc(c.name)}</b><br><span>${esc(c.hint || '')}</span></div></button>`).join('')}</div>
+    <div class="cats">${S.cats.map(c => `<button class="cat" data-act="cat" data-id="${c.id}"><div class="ic" style="${isDk() ? 'background:linear-gradient(135deg,' + mix(c.deep, '#17213a', 0.5) + ',' + mix(c.deep, '#17213a', 0.7) + ');color:' + mix(c.bg, '#ffffff', 0.2) : 'background:linear-gradient(135deg,' + catLight(c) + ',' + c.bg + ');color:' + catInk(c)}">${ic(c.ic)}</div><div><b>${esc(c.name)}</b><br><span>${esc(c.hint === 'جبت ايه؟' ? 'مصروفات البيت' : (c.hint || ''))}</span></div></button>`).join('')}</div>
   </div>`;
 };
 
