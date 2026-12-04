@@ -25,7 +25,7 @@ body{background:linear-gradient(160deg,#101a30 0%,#131c33 45%,#11242b 100%) fixe
 .btn.main{background:linear-gradient(135deg,#3a5fc6,#3f8ab0);color:#fff;box-shadow:0 10px 22px rgba(0,0,0,.35)}
 .btn.ok{background:linear-gradient(135deg,#2f9a82,#3a8ba5);color:#fff;box-shadow:0 10px 22px rgba(0,0,0,.35)}
 .btn[disabled]{background:rgba(255,255,255,.08);color:var(--ink3)}
-.dot,.grph .dot{background:rgba(255,255,255,.1)!important;color:#c9d6f5}
+.dot:not(.cd),.grph .dot:not(.cd){background:rgba(255,255,255,.1)!important;color:#c9d6f5}
 .c-work .ic,.c-home .ic,.c-me .ic,.c-mom .ic{background:rgba(255,255,255,.1);color:#c9d6f5}
 .det{background:rgba(255,255,255,.05)}
 .grpb .grp{background:rgba(255,255,255,.05)}

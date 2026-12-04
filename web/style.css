@@ -293,3 +293,4 @@ h1{font-size:30px;font-weight:800;margin:6px 4px 16px;letter-spacing:-.2px}
 .ics{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin-bottom:6px}
 .icb{width:44px;height:44px;border-radius:15px;background:#fff;display:grid;place-items:center;color:var(--ink2);box-shadow:inset 0 0 0 1px var(--line)}
 .icb.on{background:linear-gradient(135deg,#d3e0fb,#cdeee5);color:#3358c4;box-shadow:0 6px 16px rgba(68,104,214,.22)}
+.chips.quick:empty{display:none}

@@ -18,6 +18,24 @@ const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, t) => '#' + hx(a).map((v, i) => { const w = Math.round(v + (hx(b)[i] - v) * t).toString(16); return w.length < 2 ? '0' + w : w; }).join('');
 const catLight = c => mix(c.bg, '#ffffff', 0.4);
 const catInk = c => mix(c.deep, '#1e2a49', 0.42);
+const isDk = () => window.__theme === 'dark';
+const cbg = c => isDk() ? mix(c.deep, '#17213a', 0.62) : c.bg;
+const cfg = c => isDk() ? mix(c.bg, '#ffffff', 0.15) : '';
+const dotSt = c => 'background:' + cbg(c) + (isDk() ? ';color:' + cfg(c) : '');
+const sugList = (q, cat, kind) => {
+  const all = S.expenses.concat(...(S.archive || []).map(a => a.expenses || []));
+  const seen = new Set(), out = [];
+  q = (q || '').trim().toLowerCase();
+  all.slice().sort((x, y) => y.ts - x.ts).forEach(e => {
+    if (cat === 'work' && e.kind !== kind) return;
+    if (cat !== 'work' && e.cat !== cat) return;
+    const t = (e.title || '').trim(); if (!t || seen.has(t)) return; seen.add(t);
+    const l = t.toLowerCase(); if (q && (l === q || l.indexOf(q) < 0)) return;
+    out.push(t);
+  });
+  return out.slice(0, 6);
+};
+const sugHtml = () => sheet && sheet.type === 'flow' ? sugList(sheet.name, sheet.cat, sheet.kind).map(n => `<button class="chip q" data-act="qname" data-n="${esc(n)}">${esc(n)}</button>`).join('') : '';
 const KINDS = [
   { id: 'trip', label: 'مشوار', ic: 'bus', sub: 'اسم المشوار وبعدين المواصلات' },
   { id: 'product', label: 'منتج', ic: 'box', sub: 'اسم المنتج والسعر' },
@@ -132,7 +150,7 @@ const homeView = () => {
       <button class="plus" data-act="plus" aria-label="إضافة">${ic('plus', 28)}<span>إضافة</span></button>
     </div>
     <div class="sectitle-row"><div class="sectitle">اختار القسم</div><button class="mngbtn" data-act="catsOpen">${ic('edit', 13)} الأقسام</button></div>
-    <div class="cats">${S.cats.map(c => `<button class="cat" data-act="cat" data-id="${c.id}"><div class="ic" style="background:linear-gradient(135deg,${catLight(c)},${c.bg});color:${catInk(c)}">${ic(c.ic)}</div><div><b>${esc(c.name)}</b><br><span>${esc(c.hint || '')}</span></div></button>`).join('')}</div>
+    <div class="cats">${S.cats.map(c => `<button class="cat" data-act="cat" data-id="${c.id}"><div class="ic" style="${isDk() ? 'background:linear-gradient(135deg,' + mix(c.deep, '#17213a', 0.5) + ',' + mix(c.deep, '#17213a', 0.7) + ');color:' + mix(c.bg, '#ffffff', 0.2) : 'background:linear-gradient(135deg,' + catLight(c) + ',' + c.bg + ');color:' + catInk(c)}">${ic(c.ic)}</div><div><b>${esc(c.name)}</b><br><span>${esc(c.hint || '')}</span></div></button>`).join('')}</div>
   </div>`;
 };
 
@@ -141,7 +159,7 @@ const expItem = (e, arch) => {
   const c = catOf(e.cat);
   const sub = e.items && e.items.length ? e.items.map(i => `${esc(i.label)} ${money(i.amount)}`).join(' + ') : '';
   const open = openItem === e.id;
-  return `<div class="item2"><div class="swrap"><div class="swp"><button class="swe" data-act="renOpen" data-id="${e.id}" data-aid="${aid}">${ic('edit', 18)}<span>تعديل</span></button><button class="swd" data-act="delExp" data-id="${e.id}" data-aid="${aid}">${ic('trash', 18)}<span>حذف</span></button></div><div class="item" data-act="togItem" data-id="${e.id}"><div class="dot" style="background:${c.bg}">${ic(c.ic, 20)}</div>
+  return `<div class="item2"><div class="swrap"><div class="swp"><button class="swe" data-act="renOpen" data-id="${e.id}" data-aid="${aid}">${ic('edit', 18)}<span>تعديل</span></button><button class="swd" data-act="delExp" data-id="${e.id}" data-aid="${aid}">${ic('trash', 18)}<span>حذف</span></button></div><div class="item" data-act="togItem" data-id="${e.id}"><div class="dot cd" style="${dotSt(c)}">${ic(c.ic, 20)}</div>
     <div class="t"><b>${esc(e.title)}</b><span>${dateFmt(e.ts)} · ${c.name}${sub ? ' · ' + sub : ''}</span></div>
     <div class="v">-${money(e.total)}</div><i class="chev ${open ? 'up' : ''}">${ic('chev', 16)}</i><button class="del" data-act="delExp" data-id="${e.id}" data-aid="${aid}" aria-label="حذف">${ic('trash', 18)}</button></div></div>
     ${open ? `<div class="det"><div><span>القسم</span><b>${c.name}${e.kind === 'trip' ? ' · مشوار' : e.kind === 'product' ? ' · منتج' : ''}</b></div>
@@ -156,7 +174,7 @@ const catGroups = list => S.cats.map(c => {
   const l = list.filter(e => e.cat === c.id); return { id: c.id, c, l, t: l.reduce((a, b) => a + b.total, 0) };
 }).filter(g => g.l.length);
 const groupCard = (g, key, arch) => { const open = openCat === key;
-  return `<div class="card grp"><button class="grph" data-act="togCat" data-id="${key}"><div class="dot" style="background:${g.c.bg}">${ic(g.c.ic, 20)}</div>
+  return `<div class="card grp"><button class="grph" data-act="togCat" data-id="${key}"><div class="dot cd" style="${dotSt(g.c)}">${ic(g.c.ic, 20)}</div>
     <div class="t"><b>${g.c.name}</b><span>الإجمالي ${money(g.t)} ج.م · ${cnt(g.l.length)}</span></div><i class="chev ${open ? 'up' : ''}">${ic('chev', 16)}</i></button>
     ${open ? `<div class="grpb">${!arch && g.l.length > 1 ? `<button class="mergebtn" data-act="mergeOpen" data-id="${g.id}">${ic('archive', 16)} جمّع في عنصر واحد</button>` : ''}${g.l.map(e => expItem(e, arch)).join('')}</div>` : ''}</div>`; };
 
@@ -268,7 +286,7 @@ const sheetView = () => {
     const canSave = trip ? (sheet.items.length > 0 || pending) : num(sheet.amt) > 0;
     body = `<div class="sheet full">${sheetHead(title)}<div class="flowtop">
       <input class="field" id="nm" placeholder="${label}" value="${esc(sheet.name)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" dir="rtl" enterkeyhint="done">
-      ${trip && !sheet.name && recentNames('trip').length ? `<div class="chips quick">${recentNames('trip').map(n => `<button class="chip q" data-act="qname" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
+      <div class="chips quick" id="sug">${sugHtml()}</div>
       ${trip ? `<div class="chips">${TRANSPORT.map(t => `<button class="chip ${sheet.pick === t.id ? 'on' : ''}" data-act="pick" data-id="${t.id}">${ic(t.ic, 18)}<span>${t.id}</span></button>`).join('')}</div>
       ${sheet.items.length ? `<div class="lines">${sheet.items.map((i, ix) => `<div class="ln"><span>${esc(i.label)}</span><span>${money(i.amount)} ج.م<button data-act="rmItem" data-i="${ix}">${ic('x', 14)}</button></span></div>`).join('')}</div>` : ''}` : ''}
       </div>
@@ -284,7 +302,7 @@ const sheetView = () => {
     body = `<div class="sheet full">${sheetHead(ttl)}
       <div class="card sumcard"><div class="sub">إجمالي اليوم · ${cnt(list.length)}</div><div class="big">${money(tot)} <small>ج.م</small></div></div>
       ${list.length ? `<div class="card" style="overflow:auto;flex:1;min-height:0">${list.map(e => { const c = catOf(e.cat); const sub = e.items && e.items.length ? ' · ' + e.items.map(i => esc(i.label) + ' ' + money(i.amount)).join(' + ') : '';
-        return `<div class="item"><div class="dot" style="background:${c.bg}">${ic(c.ic, 20)}</div><div class="t"><b>${esc(e.title)}</b><span>${new Date(e.ts).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })} · ${c.name}${sub}</span></div><div class="v">-${money(e.total)}</div></div>`; }).join('')}</div>` : '<p class="sub" style="margin:18px 6px">مفيش مصاريف متسجلة في اليوم ده.</p>'}
+        return `<div class="item"><div class="dot cd" style="${dotSt(c)}">${ic(c.ic, 20)}</div><div class="t"><b>${esc(e.title)}</b><span>${new Date(e.ts).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })} · ${c.name}${sub}</span></div><div class="v">-${money(e.total)}</div></div>`; }).join('')}</div>` : '<p class="sub" style="margin:18px 6px">مفيش مصاريف متسجلة في اليوم ده.</p>'}
       <div class="acts" style="margin-top:12px"><button class="btn soft" data-act="close">تمام</button></div></div>`;
   } else if (sheet.type === 'merge') {
     const list = S.expenses.filter(e => e.cat === sheet.cat);
@@ -339,7 +357,7 @@ const sheetView = () => {
     body = `<div class="sheet">${sheetHead('الأقسام')}
       <p class="sub" style="font-size:14px;margin:0 4px 14px">تقدر تغيّر اسم أي قسم، تغيّر لونه وشكله، أو تضيف قسم جديد.</p>
       <div class="card">${S.cats.map(c => `<div class="item">
-        <div class="dot" style="background:${c.bg}">${ic(c.ic, 20)}</div>
+        <div class="dot cd" style="${dotSt(c)}">${ic(c.ic, 20)}</div>
         <div class="t"><b>${esc(c.name)}</b><span>${cnt(S.expenses.filter(e => e.cat === c.id).length)}</span></div>
         <button class="del" data-act="catEdit" data-id="${c.id}" aria-label="تعديل">${ic('edit', 18)}</button>
         ${S.cats.length > 1 ? `<button class="del" data-act="catDel" data-id="${c.id}" aria-label="حذف">${ic('trash', 18)}</button>` : ''}
@@ -397,6 +415,7 @@ document.addEventListener('compositionend', e => { const t = e.target; fixCaret(
 document.addEventListener('input', e => {
   if (e.target.id === 'nm' && sheet) {
     sheet.name = e.target.value;
+    const sg = document.getElementById('sug'); if (sg) sg.innerHTML = sugHtml();
     const ok = e.target.value.trim().length > 0;
     const m = document.querySelector('[data-act=mergeDo]');
     if (m && sheet.type === 'merge') {
