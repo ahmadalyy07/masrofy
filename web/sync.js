@@ -6,6 +6,7 @@
   var st = { code: '', upd: '', dirty: false, lt: 0, last: 0 }, seq = 0, again = false;
   try { var raw = JSON.parse(localStorage.getItem(LS)); if (raw && raw.code) st = Object.assign(st, raw); } catch (e) {}
   var info = { msg: '', busy: false, detail: '' };
+  var paused = false;
   var keyCache = null, idCache = null, pushTimer = null, running = false;
   var saveSt = function () { try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) {} };
   var ui = function () { try { var ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) return; window.__app && window.__app.render(); } catch (e) {} };
@@ -66,7 +67,7 @@
   }
 
   async function cycle(force) {
-    if (!st.code || !ok()) return;
+    if (!st.code || !ok() || paused) return;
     if (running) { again = true; return; }
     running = true; info.busy = true;
     try {
@@ -104,13 +105,15 @@
 
   var api = {
     available: function () { return ok(); },
-    state: function () { return { on: !!st.code, code: st.code ? fmt(st.code) : '', last: st.last, msg: info.msg, detail: info.detail, busy: info.busy, ready: ok(), dirty: st.dirty }; },
+    state: function () { return { on: !!st.code, paused: paused, code: st.code ? fmt(st.code) : '', last: st.last, msg: info.msg, detail: info.detail, busy: info.busy, ready: ok(), dirty: st.dirty }; },
     changed: function () {
-      if (!st.code) return;
+      if (!st.code || paused) return;
       st.dirty = true; seq++; st.lt = Date.now(); saveSt();
       clearTimeout(pushTimer); pushTimer = setTimeout(function () { cycle(); }, 1500);
     },
     pull: function () { return cycle(); },
+    pause: function () { paused = true; },
+    resume: function () { if (!paused) return; paused = false; cycle(); },
     enable: async function () {
       if (!ok()) { info.msg = 'المزامنة مش متاحة دلوقتي'; ui(); return; }
       var a = crypto.getRandomValues(new Uint8Array(20)), c = '', i;

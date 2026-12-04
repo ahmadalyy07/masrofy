@@ -1,12 +1,23 @@
 (() => {
 'use strict';
-const KEY = 'masrofi.v1';
-const CATS = {
-  work: { name: 'شغل', ic: 'work', cls: 'c-work', hint: 'مشاوير ومنتجات', nameLabel: 'الاسم' },
-  home: { name: 'بيت', ic: 'home', cls: 'c-home', hint: 'جبت ايه؟', nameLabel: 'العنوان' },
-  me:   { name: 'شخصي', ic: 'me', cls: 'c-me', hint: 'مصاريفي', nameLabel: 'جبت إيه؟' },
-  mom:  { name: 'أمي', ic: 'mom', cls: 'c-mom', hint: 'لأمي', nameLabel: 'جبت إيه؟' },
-};
+let KEY = 'masrofi.v1';
+const AKEY = 'masrofi.accts';
+const DKEY = id => 'masrofi.v1:' + id;
+const DEF_CATS = [
+  { id: 'work', name: 'شغل', ic: 'work', bg: '#c3d6fb', deep: '#8fb2f2', hint: 'مشاوير ومنتجات', nameLabel: 'الاسم' },
+  { id: 'home', name: 'بيت', ic: 'home', bg: '#fbd5b8', deep: '#f0b183', hint: 'جبت ايه؟', nameLabel: 'العنوان' },
+  { id: 'me', name: 'شخصي', ic: 'me', bg: '#c4e8dc', deep: '#7fceb5', hint: 'مصاريفي', nameLabel: 'جبت إيه؟' },
+  { id: 'mom', name: 'أمي', ic: 'mom', bg: '#f6c6d3', deep: '#ec9fb4', hint: 'لأمي', nameLabel: 'جبت إيه؟' },
+];
+const PALETTE = [['#c3d6fb', '#8fb2f2'], ['#fbd5b8', '#f0b183'], ['#c4e8dc', '#7fceb5'], ['#f6c6d3', '#ec9fb4'], ['#d9d6f7', '#a79ff0'], ['#f7e6a8', '#dfc257'], ['#cddfe8', '#8fb6c9'], ['#e3dcc9', '#bfa87d']];
+const CAT_ICS = ['box', 'receipt', 'cash', 'bus', 'car', 'metro', 'save', 'spark', 'flag', 'home', 'me', 'work'];
+const cloneCats = () => DEF_CATS.map(c => Object.assign({}, c));
+const catsOf = () => (S && S.cats && S.cats.length ? S.cats : DEF_CATS);
+const catOf = id => catsOf().find(c => c.id === id) || catsOf()[0] || DEF_CATS[0];
+const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => '#' + hx(a).map((v, i) => { const w = Math.round(v + (hx(b)[i] - v) * t).toString(16); return w.length < 2 ? '0' + w : w; }).join('');
+const catLight = c => mix(c.bg, '#ffffff', 0.4);
+const catInk = c => mix(c.deep, '#1e2a49', 0.42);
 const KINDS = [
   { id: 'trip', label: 'مشوار', ic: 'bus', sub: 'اسم المشوار وبعدين المواصلات' },
   { id: 'product', label: 'منتج', ic: 'box', sub: 'اسم المنتج والسعر' },
@@ -41,15 +52,40 @@ const P = {
   archive:'<rect x="3.5" y="4.5" width="17" height="4.5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/>',
 };
 const ic = (n, sz = 22) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${P[n]}</svg>`;
-const load = () => {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s.wallet === 'number') return s; } catch (e) {}
-  return { wallet: 0, savings: [], expenses: [], archive: [] };
+const blank = () => ({ wallet: 0, savings: [], expenses: [], archive: [], cats: cloneCats() });
+const loadAcc = () => {
+  try { const a = JSON.parse(localStorage.getItem(AKEY)); if (a && a.list && a.list.length && a.active) return a; } catch (e) {}
+  let s0 = null;
+  try { s0 = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  const id = 'a' + Date.now().toString(36);
+  const a = { active: id, list: [{ id, name: s0 && typeof s0.wallet === 'number' ? 'أحمد' : '' }] };
+  try { if (s0 && typeof s0.wallet === 'number') localStorage.setItem(DKEY(id), JSON.stringify(s0)); } catch (e) {}
+  try { localStorage.setItem(AKEY, JSON.stringify(a)); } catch (e) {}
+  return a;
 };
+const load = () => {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s.wallet === 'number') { if (!s.archive) s.archive = []; if (!s.cats || !s.cats.length) s.cats = cloneCats(); return s; } } catch (e) {}
+  return blank();
+};
+let ACC = loadAcc();
+KEY = DKEY(ACC.active);
+const saveAcc = () => { try { localStorage.setItem(AKEY, JSON.stringify(ACC)); } catch (e) {} };
+const isPrimary = () => !!(ACC.list[0] && ACC.list[0].id === ACC.active);
+const accName = id => { const a = ACC.list.find(x => x.id === (id || ACC.active)); return a ? (a.name || '') : ''; };
 let S = load(); if (!S.archive) S.archive = [];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} try { if (window.__sync) window.__sync.changed(); } catch (e) {} };
 let reveal = false, lastTap = 0, upd = null;
 let tab = 'home', sheet = null, shown = null, openCat = null, openItem = null, openArc = null, toastMsg = null, toastTimer = null;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const switchTo = id => {
+  if (!ACC.list.some(a => a.id === id)) return;
+  ACC.active = id; KEY = DKEY(id); saveAcc();
+  S = load(); if (!S.archive) S.archive = []; if (!S.cats || !S.cats.length) S.cats = cloneCats();
+  tab = 'home'; sheet = null; shown = null; openCat = null; openItem = null; openArc = null; reveal = false;
+  try { const sy = window.__sync; if (sy) { if (isPrimary()) { if (sy.resume) sy.resume(); } else if (sy.pause) sy.pause(); } } catch (e) {}
+  try { if (window.Android) window.Android.sync(String(S.wallet), String(todayTotal())); } catch (e) {}
+  render();
+};
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => {
   const neg = n < 0; n = Math.abs(Math.round(n * 100) / 100);
@@ -62,7 +98,7 @@ const dateFmt = ts => new Date(ts).toLocaleDateString('ar-EG', { day: 'numeric',
 const todayTotal = () => { const d = new Date().toDateString(); return S.expenses.filter(e => new Date(e.ts).toDateString() === d).reduce((a, b) => a + b.total, 0); };
 const recentNames = k => [...new Set(S.expenses.filter(e => e.kind === k).map(e => e.title))].slice(0, 4);
 const savingsTotal = () => S.savings.reduce((a, b) => a + b.amount, 0);
-const cnt = n => n === 1 ? 'عنصر واحد' : n === 2 ? 'عنصرين' : n <= 10 ? n + ' عناصر' : n + ' عنصر';
+const cnt = n => n === 0 ? 'مفيش مصروفات' : n === 1 ? 'عنصر واحد' : n === 2 ? 'عنصرين' : n <= 10 ? n + ' عناصر' : n + ' عنصر';
 const toast = m => { toastMsg = m; clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastMsg = null; render(); }, 1800); };
 
 const keypad = () => `<div class="qa">${[10,20,50,100].map(v => `<button class="chip q" data-act="qa" data-v="${v}">${v}</button>`).join('')}</div><div class="pad">${['1','2','3','4','5','6','7','8','9'].map(k => `<button class="key" data-act="k" data-k="${k}">${k}</button>`).join('')}
@@ -84,8 +120,8 @@ function pressKey(k) {
 
 const homeView = () => {
   const recent = S.expenses.slice(0, 3);
-  return `<div class="screen home">
-    <div class="hhead"><h1>أهلاً أحمد</h1><div class="hbtns"><button class="themebtn" data-act="syncOpen" aria-label="مزامنة">${ic('sync', 20)}${syncDot()}</button><button class="themebtn" data-act="theme" aria-label="الوضع">${ic(window.__theme === 'dark' ? 'sun' : 'moon', 20)}</button></div></div>
+  return `<div class="screen home${S.cats.length > 4 ? ' many' : ''}">
+    <div class="hhead"><h1>أهلاً${accName() ? ' ' + esc(accName()) : ''}</h1><div class="hbtns"><button class="themebtn" data-act="acctOpen" aria-label="الحسابات">${ic('me', 20)}</button><button class="themebtn" data-act="syncOpen" aria-label="مزامنة">${ic('sync', 20)}${syncDot()}</button><button class="themebtn" data-act="theme" aria-label="الوضع">${ic(window.__theme === 'dark' ? 'sun' : 'moon', 20)}</button></div></div>
     <div class="row-top">
       <div class="wallet ${S.wallet < 0 && reveal ? 'neg' : ''}" data-act="walletTap" style="flex:1">
         <img class="wm" src="moto.png" alt="" draggable="false">
@@ -95,17 +131,17 @@ const homeView = () => {
       </div>
       <button class="plus" data-act="plus" aria-label="إضافة">${ic('plus', 28)}<span>إضافة</span></button>
     </div>
-    <div class="sectitle">اختار القسم</div>
-    <div class="cats">${Object.entries(CATS).map(([id, c]) => `<button class="cat ${c.cls}" data-act="cat" data-id="${id}"><div class="ic">${ic(c.ic)}</div><div><b>${c.name}</b><br><span>${c.hint}</span></div></button>`).join('')}</div>
+    <div class="sectitle-row"><div class="sectitle">اختار القسم</div><button class="mngbtn" data-act="catsOpen">${ic('edit', 13)} الأقسام</button></div>
+    <div class="cats">${S.cats.map(c => `<button class="cat" data-act="cat" data-id="${c.id}"><div class="ic" style="background:linear-gradient(135deg,${catLight(c)},${c.bg});color:${catInk(c)}">${ic(c.ic)}</div><div><b>${esc(c.name)}</b><br><span>${esc(c.hint || '')}</span></div></button>`).join('')}</div>
   </div>`;
 };
 
 const expItem = (e, arch) => {
   const aid = arch || '';
-  const c = CATS[e.cat] || CATS.me;
+  const c = catOf(e.cat);
   const sub = e.items && e.items.length ? e.items.map(i => `${esc(i.label)} ${money(i.amount)}`).join(' + ') : '';
   const open = openItem === e.id;
-  return `<div class="item2"><div class="swrap"><div class="swp"><button class="swe" data-act="renOpen" data-id="${e.id}" data-aid="${aid}">${ic('edit', 18)}<span>تعديل</span></button><button class="swd" data-act="delExp" data-id="${e.id}" data-aid="${aid}">${ic('trash', 18)}<span>حذف</span></button></div><div class="item" data-act="togItem" data-id="${e.id}"><div class="dot" style="background:${{work:'#c3d6fb',home:'#fbd5b8',me:'#c4e8dc',mom:'#f6c6d3'}[e.cat]}">${ic(c.ic, 20)}</div>
+  return `<div class="item2"><div class="swrap"><div class="swp"><button class="swe" data-act="renOpen" data-id="${e.id}" data-aid="${aid}">${ic('edit', 18)}<span>تعديل</span></button><button class="swd" data-act="delExp" data-id="${e.id}" data-aid="${aid}">${ic('trash', 18)}<span>حذف</span></button></div><div class="item" data-act="togItem" data-id="${e.id}"><div class="dot" style="background:${c.bg}">${ic(c.ic, 20)}</div>
     <div class="t"><b>${esc(e.title)}</b><span>${dateFmt(e.ts)} · ${c.name}${sub ? ' · ' + sub : ''}</span></div>
     <div class="v">-${money(e.total)}</div><i class="chev ${open ? 'up' : ''}">${ic('chev', 16)}</i><button class="del" data-act="delExp" data-id="${e.id}" data-aid="${aid}" aria-label="حذف">${ic('trash', 18)}</button></div></div>
     ${open ? `<div class="det"><div><span>القسم</span><b>${c.name}${e.kind === 'trip' ? ' · مشوار' : e.kind === 'product' ? ' · منتج' : ''}</b></div>
@@ -116,17 +152,16 @@ const expItem = (e, arch) => {
       <button class="delbtn" data-act="delExp" data-id="${e.id}" data-aid="${aid}">${ic('trash', 15)} ${arch ? 'احذف من الأرشيف' : 'احذف ورجّع الفلوس للمحفظة'}</button></div>` : ''}</div>`;
 };
 
-const catGroups = list => Object.entries(CATS).map(([id, c]) => {
-  const l = list.filter(e => e.cat === id); return { id, c, l, t: l.reduce((a, b) => a + b.total, 0) };
+const catGroups = list => S.cats.map(c => {
+  const l = list.filter(e => e.cat === c.id); return { id: c.id, c, l, t: l.reduce((a, b) => a + b.total, 0) };
 }).filter(g => g.l.length);
 const groupCard = (g, key, arch) => { const open = openCat === key;
-  return `<div class="card grp"><button class="grph" data-act="togCat" data-id="${key}"><div class="dot" style="background:${{work:'#c3d6fb',home:'#fbd5b8',me:'#c4e8dc',mom:'#f6c6d3'}[g.id]}">${ic(g.c.ic, 20)}</div>
+  return `<div class="card grp"><button class="grph" data-act="togCat" data-id="${key}"><div class="dot" style="background:${g.c.bg}">${ic(g.c.ic, 20)}</div>
     <div class="t"><b>${g.c.name}</b><span>الإجمالي ${money(g.t)} ج.م · ${cnt(g.l.length)}</span></div><i class="chev ${open ? 'up' : ''}">${ic('chev', 16)}</i></button>
     ${open ? `<div class="grpb">${!arch && g.l.length > 1 ? `<button class="mergebtn" data-act="mergeOpen" data-id="${g.id}">${ic('archive', 16)} جمّع في عنصر واحد</button>` : ''}${g.l.map(e => expItem(e, arch)).join('')}</div>` : ''}</div>`; };
 
-const PIE = { work: '#8fb2f2', home: '#f0b183', me: '#7fceb5', mom: '#ec9fb4' };
 const pieCard = () => {
-  const gs = Object.entries(CATS).map(([id, c]) => ({ id, c, t: S.expenses.filter(e => e.cat === id).reduce((a, b) => a + b.total, 0) })).filter(g => g.t > 0).sort((a, b) => b.t - a.t);
+  const gs = S.cats.map(c => ({ id: c.id, c, t: S.expenses.filter(e => e.cat === c.id).reduce((a, b) => a + b.total, 0) })).filter(g => g.t > 0).sort((a, b) => b.t - a.t);
   const tot = gs.reduce((a, b) => a + b.t, 0);
   if (!tot) return '';
   const raw = gs.map(g => g.t / tot * 100), pc = raw.map(v => Math.floor(v));
@@ -138,13 +173,13 @@ const pieCard = () => {
   const segs = gs.map((g, i) => {
     const len = raw[i] - gap, at = acc; acc += raw[i];
     if (len < 0.4) return '';
-    return `<circle cx="60" cy="60" r="45" fill="none" stroke="${PIE[g.id]}" stroke-width="15" pathLength="100" stroke-dasharray="${len.toFixed(2)} 100" stroke-dashoffset="${(-at).toFixed(2)}" transform="rotate(-90 60 60)"/>`;
+    return `<circle cx="60" cy="60" r="45" fill="none" stroke="${g.c.deep}" stroke-width="15" pathLength="100" stroke-dasharray="${len.toFixed(2)} 100" stroke-dashoffset="${(-at).toFixed(2)}" transform="rotate(-90 60 60)"/>`;
   }).join('');
   const pl = i => pc[i] === 0 ? '&lt;1%' : pc[i] + '%';
   return `<div class="card piecard"><div class="pieh"><b>فلوسك راحت فين</b><span>مصروف الشهر · ${cnt(S.expenses.length)}</span></div>
     <div class="piebody"><div class="piewrap"><svg viewBox="0 0 120 120" width="106" height="106">${segs}</svg>
       <div class="piec"><b>${pc[0]}%</b><span>${gs[0].c.name}</span></div></div>
-      <div class="pieleg">${gs.map((g, i) => `<div class="pl"><i style="background:${PIE[g.id]}"></i><b>${g.c.name}</b><span>${money(g.t)}</span><em>${pl(i)}</em></div>`).join('')}</div>
+      <div class="pieleg">${gs.map((g, i) => `<div class="pl"><i style="background:${g.c.deep}"></i><b>${g.c.name}</b><span>${money(g.t)}</span><em>${pl(i)}</em></div>`).join('')}</div>
     </div></div>`;
 };
 
@@ -187,8 +222,9 @@ const tabs = () => `<div class="tabs">${[['home', 'home', 'الرئيسية'], [
 
 const sheetHead = (t) => `<div class="grab"></div><div class="shead"><h2>${t}</h2><button class="x" data-act="close">${ic('x', 16)}</button></div>`;
 
-const syncDot = () => { const q = window.__sync && window.__sync.state(); return q && q.on ? `<i class="sdot ${q.msg ? 'bad' : ''}"></i>` : ''; };
+const syncDot = () => { if (!isPrimary()) return ''; const q = window.__sync && window.__sync.state(); return q && q.on ? `<i class="sdot ${q.msg ? 'bad' : ''}"></i>` : ''; };
 const syncSheet = () => {
+  if (!isPrimary()) return `<div class="sheet">${sheetHead('المزامنة')}<p class="sub" style="font-size:15px;margin:0 4px 16px">المزامنة مربوطة بالحساب الأساسي بس، عشان بيانات حد تاني ما تتلخبطش معاك. حوّل للحساب الأساسي لو عايز تزامن.</p></div>`;
   const q = window.__sync ? window.__sync.state() : { ready: false };
   if (!q.ready) return `<div class="sheet">${sheetHead('المزامنة')}<p class="sub" style="font-size:15px;margin:0 4px 16px">المزامنة مش متاحة في النسخة دي دلوقتي.</p></div>`;
   if (!q.on) return `<div class="sheet">${sheetHead('المزامنة')}
@@ -224,7 +260,7 @@ const sheetView = () => {
   } else if (sheet.type === 'kind') {
     body = `<div class="sheet">${sheetHead('شغل')}${KINDS.map(k => `<button class="opt" data-act="kind" data-id="${k.id}"><div class="ic" style="background:#dbe7ff">${ic(k.ic, 24)}</div><div><b>${k.label}</b><span>${k.sub}</span></div></button>`).join('')}</div>`;
   } else if (sheet.type === 'flow') {
-    const c = CATS[sheet.cat], trip = sheet.kind === 'trip';
+    const c = catOf(sheet.cat), trip = sheet.kind === 'trip';
     const title = sheet.cat === 'work' ? (trip ? 'مشوار' : 'منتج') : c.name;
     const label = trip ? 'اسم المشوار' : (sheet.cat === 'work' ? 'اسم المنتج' : c.nameLabel);
     const pending = trip && sheet.pick && num(sheet.amt) > 0;
@@ -245,11 +281,10 @@ const sheetView = () => {
     const tot = list.reduce((q, w) => q + w.total, 0);
     const dd = new Date(sheet.day + 'T12:00:00');
     const ttl = isNaN(dd) ? 'مصاريف اليوم' : 'مصاريف ' + dd.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
-    const col = { work: '#c3d6fb', home: '#fbd5b8', me: '#c4e8dc', mom: '#f6c6d3' };
     body = `<div class="sheet full">${sheetHead(ttl)}
       <div class="card sumcard"><div class="sub">إجمالي اليوم · ${cnt(list.length)}</div><div class="big">${money(tot)} <small>ج.م</small></div></div>
-      ${list.length ? `<div class="card" style="overflow:auto;flex:1;min-height:0">${list.map(e => { const c = CATS[e.cat] || CATS.me; const sub = e.items && e.items.length ? ' · ' + e.items.map(i => esc(i.label) + ' ' + money(i.amount)).join(' + ') : '';
-        return `<div class="item"><div class="dot" style="background:${col[e.cat] || col.me}">${ic(c.ic, 20)}</div><div class="t"><b>${esc(e.title)}</b><span>${new Date(e.ts).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })} · ${c.name}${sub}</span></div><div class="v">-${money(e.total)}</div></div>`; }).join('')}</div>` : '<p class="sub" style="margin:18px 6px">مفيش مصاريف متسجلة في اليوم ده.</p>'}
+      ${list.length ? `<div class="card" style="overflow:auto;flex:1;min-height:0">${list.map(e => { const c = catOf(e.cat); const sub = e.items && e.items.length ? ' · ' + e.items.map(i => esc(i.label) + ' ' + money(i.amount)).join(' + ') : '';
+        return `<div class="item"><div class="dot" style="background:${c.bg}">${ic(c.ic, 20)}</div><div class="t"><b>${esc(e.title)}</b><span>${new Date(e.ts).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })} · ${c.name}${sub}</span></div><div class="v">-${money(e.total)}</div></div>`; }).join('')}</div>` : '<p class="sub" style="margin:18px 6px">مفيش مصاريف متسجلة في اليوم ده.</p>'}
       <div class="acts" style="margin-top:12px"><button class="btn soft" data-act="close">تمام</button></div></div>`;
   } else if (sheet.type === 'merge') {
     const list = S.expenses.filter(e => e.cat === sheet.cat);
@@ -278,9 +313,48 @@ const sheetView = () => {
     if (sheet.kind === 'exp') { const e = S.expenses.find(x => x.id === sheet.id); if (!e) return ''; title = 'حذف المصروف؟'; msg = `"${esc(e.title)}" · ${money(e.total)} ج.م هيرجعوا للمحفظة.`; }
     else if (sheet.kind === 'arcExp') { const a = S.archive.find(x => x.id === sheet.aid); const e = a && a.expenses.find(x => x.id === sheet.id); if (!e) return ''; title = 'حذف من الأرشيف؟'; msg = `"${esc(e.title)}" · ${money(e.total)} ج.م هيتمسح من الأرشيف (المحفظة مش هتتأثر).`; }
     else if (sheet.kind === 'sav') { const v = S.savings.find(x => x.id === sheet.id); if (!v) return ''; title = 'حذف من التحويشة؟'; msg = `"${esc(v.note)}" · ${money(v.amount)} ج.م هيتمسح من سجل التحويشة (المحفظة مش هتتأثر).`; }
+    else if (sheet.kind === 'acct') { const a = ACC.list.find(x => x.id === sheet.id); if (!a) return ''; title = 'حذف الحساب؟'; msg = `حساب "${esc(a.name || 'حسابي')}" وكل اللي فيه (محفظة ومصروفات وتحويشة) هيتمسحوا من الجهاز نهائي.`; }
     else { const a = S.archive.find(x => x.id === sheet.id); if (!a) return ''; title = 'حذف الأرشيف كله؟'; msg = `أرشيف شهر ${a.label} (${money(a.total)} ج.م) هيتمسح نهائي.`; }
     body = `<div class="sheet">${sheetHead(title)}<p class="sub" style="font-size:15px;margin:0 4px 16px">${msg}</p>
       <div class="acts"><button class="btn soft" data-act="close">إلغاء</button><button class="btn main" style="background:linear-gradient(135deg,#d9667f,#e08a6e)" data-act="confirmDel">احذف</button></div></div>`;
+  }
+  else if (sheet.type === 'acct') {
+    const cur = ACC.active;
+    body = `<div class="sheet">${sheetHead('الحسابات')}
+      <p class="sub" style="font-size:14px;margin:0 4px 14px">كل حساب لوحده: محفظته وتحويشته ومصروفاته وأقسامه. التنقل بينهم مش بيضيّع أي بيانات.</p>
+      <div class="card">${ACC.list.map(a => `<div class="item">
+        <div class="dot" style="background:${a.id === cur ? '#c4e8dc' : '#e9edf7'}">${ic('me', 20)}</div>
+        <div class="t" data-act="acctSwitch" data-id="${a.id}"><b>${esc(a.name || 'حسابي')}</b><span>${a.id === cur ? 'الحساب الحالي' : 'دوس للتبديل'}</span></div>
+        <button class="del" data-act="acctRen" data-id="${a.id}" aria-label="تعديل">${ic('edit', 18)}</button>
+        ${ACC.list.length > 1 ? `<button class="del" data-act="acctDel" data-id="${a.id}" aria-label="حذف">${ic('trash', 18)}</button>` : ''}
+      </div>`).join('')}</div>
+      <div class="acts" style="margin-top:14px"><button class="btn main" data-act="acctNew">حساب جديد</button></div></div>`;
+  } else if (sheet.type === 'acctEdit') {
+    const ok = (sheet.name || '').trim();
+    body = `<div class="sheet">${sheetHead(sheet.id ? 'اسم الحساب' : 'حساب جديد')}
+      <input class="field" id="nm" placeholder="اسم الشخص" value="${esc(sheet.name)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" dir="rtl" enterkeyhint="done">
+      <p class="sub" style="font-size:13px;margin:0 4px 14px">${sheet.id ? 'الاسم بس اللي هيتغير، البيانات زي ما هي.' : 'هيبدأ فاضي: محفظة صفر وأقسام افتراضية، وتقدر تغيّرها بعدين.'}</p>
+      <div class="acts"><button class="btn main" data-act="acctSave" ${ok ? '' : 'disabled'}>حفظ</button></div></div>`;
+  } else if (sheet.type === 'cats') {
+    body = `<div class="sheet">${sheetHead('الأقسام')}
+      <p class="sub" style="font-size:14px;margin:0 4px 14px">تقدر تغيّر اسم أي قسم، تغيّر لونه وشكله، أو تضيف قسم جديد.</p>
+      <div class="card">${S.cats.map(c => `<div class="item">
+        <div class="dot" style="background:${c.bg}">${ic(c.ic, 20)}</div>
+        <div class="t"><b>${esc(c.name)}</b><span>${cnt(S.expenses.filter(e => e.cat === c.id).length)}</span></div>
+        <button class="del" data-act="catEdit" data-id="${c.id}" aria-label="تعديل">${ic('edit', 18)}</button>
+        ${S.cats.length > 1 ? `<button class="del" data-act="catDel" data-id="${c.id}" aria-label="حذف">${ic('trash', 18)}</button>` : ''}
+      </div>`).join('')}</div>
+      <div class="acts" style="margin-top:14px"><button class="btn main" data-act="catNew">قسم جديد</button></div></div>`;
+  } else if (sheet.type === 'catEdit') {
+    const ok = (sheet.name || '').trim();
+    body = `<div class="sheet full">${sheetHead(sheet.id ? 'تعديل القسم' : 'قسم جديد')}<div class="flowtop">
+      <input class="field" id="nm" placeholder="اسم القسم (مثلا سفر)" value="${esc(sheet.name)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" dir="rtl" enterkeyhint="done">
+      <div class="sub" style="text-align:center;font-size:13px;margin:2px 0 8px">اللون</div>
+      <div class="swatches">${PALETTE.map(pp => `<button class="sw${sheet.bg === pp[0] ? ' on' : ''}" style="background:${pp[0]}" data-act="catCol" data-bg="${pp[0]}" data-deep="${pp[1]}" aria-label="لون"></button>`).join('')}</div>
+      <div class="sub" style="text-align:center;font-size:13px;margin:2px 0 8px">الشكل</div>
+      <div class="ics">${CAT_ICS.map(n => `<button class="icb${sheet.ic === n ? ' on' : ''}" data-act="catIc" data-ic="${n}" aria-label="${n}">${ic(n, 20)}</button>`).join('')}</div>
+      </div>
+      <div class="acts"><button class="btn main" data-act="catSave" ${ok ? '' : 'disabled'}>حفظ</button></div></div>`;
   }
   const still = shown === sheet; shown = sheet;
   return `<div class="scrim${still ? ' still' : ''}" data-act="close"></div>${still ? body.replace('class="sheet', 'class="still sheet') : body}`;
@@ -335,6 +409,10 @@ document.addEventListener('input', e => {
     if (r) r.disabled = !ok || (sheet.hasAmt && num(sheet.amt) <= 0);
     const gs = document.querySelector('[data-act=goalSave]');
     if (gs) gs.disabled = !ok || num(sheet.amt) <= 0;
+    const cs = document.querySelector('[data-act=catSave]');
+    if (cs) cs.disabled = !ok;
+    const as = document.querySelector('[data-act=acctSave]');
+    if (as) as.disabled = !ok;
   }
 });
 
@@ -463,7 +541,7 @@ document.addEventListener('click', ev => {
     if (f.kind === 'trip' && f.pick && num(f.amt) > 0) items.push({ label: f.pick, amount: num(f.amt) });
     const total = f.kind === 'trip' ? items.reduce((x, y) => x + y.amount, 0) : num(f.amt);
     if (total <= 0) return;
-    const title = (f.name || '').trim() || (f.kind === 'trip' ? 'مشوار' : f.kind === 'product' ? 'منتج' : CATS[f.cat].name);
+    const title = (f.name || '').trim() || (f.kind === 'trip' ? 'مشوار' : f.kind === 'product' ? 'منتج' : catOf(f.cat).name);
     addExpense({ id: uid(), cat: f.cat, kind: f.kind, title, items: f.kind === 'trip' ? items : [], total, ts: Date.now() });
     sheet = null; tab = 'home'; toast('اتحفظ');
   }
@@ -486,6 +564,33 @@ document.addEventListener('click', ev => {
     }
     save(); sheet = null;
   }
+  else if (a === 'acctOpen') sheet = { type: 'acct' };
+  else if (a === 'acctNew') sheet = { type: 'acctEdit', id: '', name: '' };
+  else if (a === 'acctRen') { const x = ACC.list.find(y => y.id === d.id); sheet = { type: 'acctEdit', id: d.id, name: x ? x.name : '' }; }
+  else if (a === 'acctSave') {
+    const nm = (sheet.name || '').trim(); if (!nm) return;
+    if (sheet.id) { const x = ACC.list.find(y => y.id === sheet.id); if (x) x.name = nm; saveAcc(); sheet = null; toast('اتحفظ الاسم'); }
+    else { const id = 'a' + uid(); ACC.list.push({ id, name: nm }); saveAcc(); switchTo(id); toast('اتعمل حساب جديد'); }
+  }
+  else if (a === 'acctSwitch') { if (d.id !== ACC.active) { const nm = accName(d.id); switchTo(d.id); toast(nm ? 'اتحوّل لـ ' + nm : 'اتحوّل للحساب'); } else sheet = null; }
+  else if (a === 'acctDel') sheet = { type: 'del', kind: 'acct', id: d.id };
+  else if (a === 'catsOpen') sheet = { type: 'cats' };
+  else if (a === 'catNew') { const used = S.cats.map(c => c.bg); const pp = PALETTE.find(x => used.indexOf(x[0]) < 0) || PALETTE[S.cats.length % PALETTE.length]; sheet = { type: 'catEdit', id: '', name: '', bg: pp[0], deep: pp[1], ic: 'box' }; }
+  else if (a === 'catEdit') { const c = catOf(d.id); sheet = { type: 'catEdit', id: c.id, name: c.name, bg: c.bg, deep: c.deep, ic: c.ic }; }
+  else if (a === 'catCol') { sheet.bg = d.bg; sheet.deep = d.deep; }
+  else if (a === 'catIc') sheet.ic = d.ic;
+  else if (a === 'catSave') {
+    const nm = (sheet.name || '').trim(); if (!nm) return;
+    if (sheet.id) { const c = S.cats.find(x => x.id === sheet.id); if (c) { c.name = nm; c.bg = sheet.bg; c.deep = sheet.deep; c.ic = sheet.ic; } }
+    else S.cats.push({ id: 'c' + uid(), name: nm, ic: sheet.ic, bg: sheet.bg, deep: sheet.deep, hint: '', nameLabel: 'جبت إيه؟' });
+    save(); sheet = null; toast('اتحفظ');
+  }
+  else if (a === 'catDel') {
+    const used = S.expenses.some(e => e.cat === d.id) || S.archive.some(x => x.expenses.some(e => e.cat === d.id));
+    if (used) { toast('فيه مصروفات في القسم ده'); return; }
+    if (S.cats.length <= 1) { toast('لازم قسم واحد على الأقل'); return; }
+    S.cats = S.cats.filter(c => c.id !== d.id); save(); toast('اتمسح القسم');
+  }
   else if (a === 'delExp') sheet = { type: 'del', kind: d.aid ? 'arcExp' : 'exp', id: d.id, aid: d.aid };
   else if (a === 'delSav') sheet = { type: 'del', kind: 'sav', id: d.id };
   else if (a === 'delArc') sheet = { type: 'del', kind: 'arc', id: d.id };
@@ -494,6 +599,12 @@ document.addEventListener('click', ev => {
     if (k === 'exp') { const i = S.expenses.findIndex(x => x.id === sheet.id); if (i > -1) { S.wallet = Math.round((S.wallet + S.expenses[i].total) * 100) / 100; S.expenses.splice(i, 1); } }
     else if (k === 'arcExp') { const a = S.archive.find(x => x.id === sheet.aid); if (a) { a.expenses = a.expenses.filter(x => x.id !== sheet.id); a.total = a.expenses.reduce((p, q) => p + q.total, 0); if (!a.expenses.length) S.archive = S.archive.filter(x => x.id !== a.id); } }
     else if (k === 'sav') S.savings = S.savings.filter(x => x.id !== sheet.id);
+    else if (k === 'acct') {
+      ACC.list = ACC.list.filter(x => x.id !== sheet.id);
+      try { localStorage.removeItem(DKEY(sheet.id)); } catch (e) {}
+      if (ACC.active === sheet.id) { switchTo(ACC.list[0].id); return; }
+      saveAcc();
+    }
     else if (k === 'arc') S.archive = S.archive.filter(x => x.id !== sheet.id);
     save(); sheet = null; toast('اتحذف');
   }
