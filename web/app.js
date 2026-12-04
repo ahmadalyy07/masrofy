@@ -138,7 +138,7 @@ function pressKey(k) {
 
 const homeView = () => {
   const recent = S.expenses.slice(0, 3);
-  return `<div class="screen home${S.cats.length > 4 ? ' many' : ''}">
+  return `<div class="screen home r${Math.max(2, Math.ceil(S.cats.length / 2))}">
     <div class="hhead"><h1>أهلاً${accName() ? ' ' + esc(accName()) : ''}</h1><div class="hbtns"><button class="themebtn" data-act="acctOpen" aria-label="الحسابات">${ic('me', 20)}</button><button class="themebtn" data-act="syncOpen" aria-label="مزامنة">${ic('sync', 20)}${syncDot()}</button><button class="themebtn" data-act="theme" aria-label="الوضع">${ic(window.__theme === 'dark' ? 'sun' : 'moon', 20)}</button></div></div>
     <div class="row-top">
       <div class="wallet ${S.wallet < 0 && reveal ? 'neg' : ''}" data-act="walletTap" style="flex:1">
@@ -150,7 +150,7 @@ const homeView = () => {
       <button class="plus" data-act="plus" aria-label="إضافة">${ic('plus', 28)}<span>إضافة</span></button>
     </div>
     <div class="sectitle-row"><div class="sectitle">اختار القسم</div><button class="mngbtn" data-act="catsOpen">${ic('edit', 13)} الأقسام</button></div>
-    <div class="cats">${S.cats.map(c => `<button class="cat" data-act="cat" data-id="${c.id}"><div class="ic" style="${isDk() ? 'background:linear-gradient(135deg,' + mix(c.deep, '#17213a', 0.5) + ',' + mix(c.deep, '#17213a', 0.7) + ');color:' + mix(c.bg, '#ffffff', 0.2) : 'background:linear-gradient(135deg,' + catLight(c) + ',' + c.bg + ');color:' + catInk(c)}">${ic(c.ic)}</div><div><b>${esc(c.name)}</b><br><span>${esc(c.hint === 'جبت ايه؟' ? 'مصروفات البيت' : (c.hint || ''))}</span></div></button>`).join('')}</div>
+    <div class="cats" style="grid-template-rows:repeat(${Math.max(2, Math.ceil(S.cats.length / 2))},minmax(0,1fr))">${S.cats.map(c => `<button class="cat" data-act="cat" data-id="${c.id}"><div class="ic" style="${isDk() ? 'background:linear-gradient(135deg,' + mix(c.deep, '#17213a', 0.5) + ',' + mix(c.deep, '#17213a', 0.7) + ');color:' + mix(c.bg, '#ffffff', 0.2) : 'background:linear-gradient(135deg,' + catLight(c) + ',' + c.bg + ');color:' + catInk(c)}">${ic(c.ic)}</div><div><b>${esc(c.name)}</b><br><span>${esc(c.hint === 'جبت ايه؟' ? 'مصروفات البيت' : (c.hint || ''))}</span></div></button>`).join('')}</div>
   </div>`;
 };
 
