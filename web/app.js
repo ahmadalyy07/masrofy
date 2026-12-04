@@ -5,7 +5,7 @@ const AKEY = 'masrofi.accts';
 const DKEY = id => 'masrofi.v1:' + id;
 const DEF_CATS = [
   { id: 'work', name: 'شغل', ic: 'work', bg: '#c3d6fb', deep: '#8fb2f2', hint: 'مشاوير ومنتجات', nameLabel: 'الاسم' },
-  { id: 'home', name: 'بيت', ic: 'home', bg: '#fbd5b8', deep: '#f0b183', hint: 'جبت ايه؟', nameLabel: 'العنوان' },
+  { id: 'home', name: 'بيت', ic: 'home', bg: '#fbd5b8', deep: '#f0b183', hint: 'جبت ايه؟', nameLabel: 'جبت ايه؟' },
   { id: 'me', name: 'شخصي', ic: 'me', bg: '#c4e8dc', deep: '#7fceb5', hint: 'مصاريفي', nameLabel: 'جبت إيه؟' },
   { id: 'mom', name: 'أمي', ic: 'mom', bg: '#f6c6d3', deep: '#ec9fb4', hint: 'لأمي', nameLabel: 'جبت إيه؟' },
 ];
@@ -280,7 +280,7 @@ const sheetView = () => {
   } else if (sheet.type === 'flow') {
     const c = catOf(sheet.cat), trip = sheet.kind === 'trip';
     const title = sheet.cat === 'work' ? (trip ? 'مشوار' : 'منتج') : c.name;
-    const label = trip ? 'اسم المشوار' : (sheet.cat === 'work' ? 'اسم المنتج' : c.nameLabel);
+    const label = trip ? 'اسم المشوار' : (sheet.cat === 'work' ? 'اسم المنتج' : (c.nameLabel === 'العنوان' ? 'جبت ايه؟' : c.nameLabel));
     const pending = trip && sheet.pick && num(sheet.amt) > 0;
     const tot = sheet.items.reduce((a, b) => a + b.amount, 0) + (pending ? num(sheet.amt) : 0);
     const canSave = trip ? (sheet.items.length > 0 || pending) : num(sheet.amt) > 0;
