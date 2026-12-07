@@ -158,7 +158,7 @@ const homeView = () => {
       <button class="plus" data-act="plus" aria-label="إضافة">${ic('plus', 28)}<span>إضافة</span></button>
     </div>
     <div class="sectitle-row"><div class="sectitle">اختار القسم</div><button class="mngbtn" data-act="catsOpen">${ic('edit', 13)} الأقسام</button></div>
-    <div class="cats">${S.cats.map(c => `<button class="cat" data-act="cat" data-id="${c.id}"><div class="ic" style="${isDk() ? 'background:linear-gradient(135deg,' + mix(c.deep, '#17213a', 0.5) + ',' + mix(c.deep, '#17213a', 0.7) + ');color:' + mix(c.bg, '#ffffff', 0.2) : 'background:linear-gradient(135deg,' + catLight(c) + ',' + c.bg + ');color:' + catInk(c)}">${ic(c.ic)}</div><div class="cattxt"><b>${esc(c.name)}</b><span>${esc(c.hint === 'جبت ايه؟' ? 'مصروفات البيت' : (c.hint || ''))}</span></div></button>`).join('')}</div>
+    <div class="cats">${S.cats.map(c => `<button class="cat" data-act="cat" data-id="${c.id}"><div class="ic" style="${isDk() ? 'background:linear-gradient(135deg,' + mix(c.deep, '#17213a', 0.5) + ',' + mix(c.deep, '#17213a', 0.7) + ');color:' + mix(c.bg, '#ffffff', 0.2) : 'background:linear-gradient(135deg,' + catLight(c) + ',' + c.bg + ');color:' + catInk(c)}">${ic(c.ic)}</div><div class="cattxt"><b>${esc(c.name)}</b></div></button>`).join('')}</div>
   </div>`;
 };
 
