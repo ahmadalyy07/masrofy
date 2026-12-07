@@ -1,1 +1,1 @@
-2.0.43: widget panel/key/card/pills near-opaque (alpha f2), glass only in borders
+الويدجت الغامق بقى زي الفاتح بالظبط: البانل والمفاتيح شبه مصمتة والأرقام واضحة
