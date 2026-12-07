@@ -30,6 +30,7 @@ public class ReminderReceiver extends BroadcastReceiver {
     String a = i.getAction();
     if ("com.masrofi.app.REMIND".equals(a)) { try { show(c); c.getSharedPreferences("w", Context.MODE_PRIVATE).edit().putLong("lastRemind", System.currentTimeMillis()).apply(); } catch (Exception e) {} }
     schedule(c);
+    try { KeypadWidget.refreshAll(c); BalanceWidget.refreshAll(c); } catch (Throwable t) {}
   }
 
   static void show(Context c) throws Exception {

@@ -18,3 +18,10 @@ if (window.Android) { window.__drain(); try { window.Android.theme(window.__them
 assert "\nrender();\nwindow.__day();\n})();" in a
 a=a.replace("\nrender();\nwindow.__day();\n})();","\n"+inj+"render();\nwindow.__day();\ntry { if (window.Android) window.Android.sync(String(S.wallet), String(todayTotal())); } catch (e) {}\n})();")
 open(A+'app.js','w').write(a)
+
+# الويدجت بياخد الأقسام من نفس الـ state: أي حفظ أو تشغيل بيبعت اللستة الحالية
+_push = "window.Android.sync(String(S.wallet), String(todayTotal()))"
+_wrap = "(window.Android.sync(String(S.wallet), String(todayTotal())),window.Android.cats&&window.Android.cats(JSON.stringify(S.cats.map(function(c){return{id:c.id,name:c.name,bg:c.bg,deep:c.deep}}))))"
+a = a.replace(_push, _wrap)
+assert "window.Android.cats" in a
+open(A+'app.js','w').write(a)

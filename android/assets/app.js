@@ -99,7 +99,7 @@ const avaHtml = () => {
   return `<div class="ava ava-l">${esc((accName() || '?').trim().charAt(0))}</div>`;
 };
 let S = load(); if (!S.archive) S.archive = [];
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} try { if (window.__sync) window.__sync.changed(); } catch (e) {} try { if (window.Android) window.Android.sync(String(S.wallet), String(todayTotal())); } catch (e) {} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} try { if (window.__sync) window.__sync.changed(); } catch (e) {} try { if (window.Android) (window.Android.sync(String(S.wallet), String(todayTotal())),window.Android.cats&&window.Android.cats(JSON.stringify(S.cats.map(function(c){return{id:c.id,name:c.name,bg:c.bg,deep:c.deep}})))); } catch (e) {} };
 let reveal = false, lastTap = 0, upd = null;
 let tab = 'home', sheet = null, shown = null, openCat = null, openItem = null, openArc = null, toastMsg = null, toastTimer = null;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -109,7 +109,7 @@ const switchTo = id => {
   S = load(); if (!S.archive) S.archive = []; if (!S.cats || !S.cats.length) S.cats = cloneCats();
   tab = 'home'; sheet = null; shown = null; openCat = null; openItem = null; openArc = null; reveal = false;
   try { const sy = window.__sync; if (sy) { if (isPrimary()) { if (sy.resume) sy.resume(); } else if (sy.pause) sy.pause(); } } catch (e) {}
-  try { if (window.Android) window.Android.sync(String(S.wallet), String(todayTotal())); } catch (e) {}
+  try { if (window.Android) (window.Android.sync(String(S.wallet), String(todayTotal())),window.Android.cats&&window.Android.cats(JSON.stringify(S.cats.map(function(c){return{id:c.id,name:c.name,bg:c.bg,deep:c.deep}})))); } catch (e) {}
   render();
 };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -773,11 +773,11 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { /* k
 window.__day = () => { try { if (window.Android && window.Android.pendingDay) { const d = window.Android.pendingDay(); if (d) { sheet = { type: 'day', day: d }; tab = 'expenses'; render(); } } } catch (e) {} };
 window.__app = { get: () => S, set: v => { S = v; if (!S.archive) S.archive = []; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} render(); }, render: () => render() };
 window.__drain = () => { try { const q = JSON.parse(window.Android.drain() || '[]'); if (!q.length) return; q.forEach(e => { S.expenses.unshift({ id: uid(), cat: e.cat, kind: e.kind, title: e.title, items: [], total: e.total, ts: e.ts }); S.wallet = Math.round((S.wallet - e.total) * 100) / 100; }); save(); render(); } catch (err) {} };
-window.__afterPull = () => { try { if (window.Android) window.Android.sync(String(S.wallet), String(todayTotal())); } catch (e) {} };
+window.__afterPull = () => { try { if (window.Android) (window.Android.sync(String(S.wallet), String(todayTotal())),window.Android.cats&&window.Android.cats(JSON.stringify(S.cats.map(function(c){return{id:c.id,name:c.name,bg:c.bg,deep:c.deep}})))); } catch (e) {} };
 window.__update = o => { upd = { name: o.versionName, notes: o.notes, busy: false }; render(); };
 window.__updState = () => { if (upd) { upd.busy = false; render(); } };
 if (window.Android) { window.__drain(); try { window.Android.theme(window.__theme || 'light'); } catch (e) {} try { const u = window.Android.updateInfo(); if (u) window.__update(JSON.parse(u)); } catch (e) {} }
 render();
 window.__day();
-try { if (window.Android) window.Android.sync(String(S.wallet), String(todayTotal())); } catch (e) {}
+try { if (window.Android) (window.Android.sync(String(S.wallet), String(todayTotal())),window.Android.cats&&window.Android.cats(JSON.stringify(S.cats.map(function(c){return{id:c.id,name:c.name,bg:c.bg,deep:c.deep}})))); } catch (e) {}
 })();

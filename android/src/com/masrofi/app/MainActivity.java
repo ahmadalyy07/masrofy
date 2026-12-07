@@ -47,6 +47,10 @@ public class MainActivity extends Activity {
         p.edit().putString("wallet", wallet).putString("today", today).putString("tdate", new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date())).apply();
         BalanceWidget.refreshAll(MainActivity.this);
       }
+      @JavascriptInterface public void cats(final String json) {
+        getSharedPreferences("w", MODE_PRIVATE).edit().putString("cats", json == null ? "" : json).apply();
+        runOnUiThread(new Runnable() { public void run() { KeypadWidget.refreshAll(MainActivity.this); } });
+      }
       @JavascriptInterface public void theme(final String t) {
         runOnUiThread(new Runnable() { public void run() {
           boolean dk = "dark".equals(t); Window w = getWindow();
