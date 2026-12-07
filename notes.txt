@@ -1,1 +1,1 @@
-الويدجت زجاج غامق، والأرقام باينة، والأقسام في سطر واحد
+2.0.43: widget panel/key/card/pills near-opaque (alpha f2), glass only in borders
