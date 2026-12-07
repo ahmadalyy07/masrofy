@@ -90,7 +90,7 @@ KEY = DKEY(ACC.active);
 const saveAcc = () => { try { localStorage.setItem(AKEY, JSON.stringify(ACC)); } catch (e) {} };
 const isPrimary = () => !!(ACC.list[0] && ACC.list[0].id === ACC.active);
 const accName = id => { const a = ACC.list.find(x => x.id === (id || ACC.active)); return a ? (a.name || '') : ''; };
-const avaHtml = () => isPrimary() ? '<img class="ava" src="avatar.jpg" alt="" width="42" height="42" decoding="async">' : `<div class="ava ava-l">${esc((accName() || '?').trim().charAt(0))}</div>`;
+const avaHtml = () => isPrimary() ? '<img class="ava" src="avatar.jpg" alt="" width="48" height="48" decoding="async">' : `<div class="ava ava-l">${esc((accName() || '?').trim().charAt(0))}</div>`;
 let S = load(); if (!S.archive) S.archive = [];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} try { if (window.__sync) window.__sync.changed(); } catch (e) {} try { if (window.Android) window.Android.sync(String(S.wallet), String(todayTotal())); } catch (e) {} };
 let reveal = false, lastTap = 0, upd = null;
