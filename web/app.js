@@ -277,9 +277,10 @@ const sheetView = () => {
   if (sheet.type === 'ava') body = `<div class="sheet">${sheetHead('صورة الحساب')}
     <div class="avbig">${avaHtml()}</div>
     <div class="acts"><button class="btn main" data-act="avaPick">${hasPhoto() ? 'غيّر الصورة' : 'اختار صورة من الجوال'}</button></div>
+    ${sheet.err ? `<p class="averr">${esc(sheet.err)}</p>` : ''}
     ${hasPhoto() ? `<div class="acts" style="margin-top:10px"><button class="btn soft" data-act="avaClear">شيل الصورة</button></div>` : ''}
     <p class="sub" style="font-size:13px;margin:14px 6px 0">الصورة بتتحفظ على الجهاز بس، وكل حساب له صورته. بعد ما تختارها تقدر تسحبها وتكبّرها قبل الحفظ.</p>
-    <input type="file" id="avf" accept="image/*" class="avf"></div>`; else
+</div>`; else
   if (sheet.type === 'crop') body = `<div class="sheet">${sheetHead('ظبط الصورة')}
     <div class="avp" id="avp"><img id="avi" src="${sheet.src}" alt=""></div>
     <div class="avr"><span class="sub">تكبير</span><input type="range" id="avr" min="1" max="3" step="0.01" value="${sheet.s}"></div>
@@ -498,20 +499,56 @@ const cropData = () => {
   cx.drawImage(sheet.img, CROP_C / 2 + sheet.dx * k - w / 2, CROP_C / 2 + sheet.dy * k - h / 2, w, h);
   return cv.toDataURL('image/jpeg', 0.8);
 };
-document.addEventListener('change', e => {
-  if (!e.target || e.target.id !== 'avf') return;
-  const f = e.target.files && e.target.files[0]; if (!f) return;
-  try { e.target.value = ''; } catch (err) {}
-  const rd = new FileReader();
-  rd.onload = () => {
-    const im = new Image();
-    im.onload = () => { sheet = { type: 'crop', src: rd.result, img: im, iw: im.naturalWidth || im.width, ih: im.naturalHeight || im.height, s: 1, dx: 0, dy: 0 }; render(); };
-    im.onerror = () => { toast('الصورة ما اشتغلتش'); };
-    im.src = rd.result;
+/* ---- photo pick ----
+   The file input lives in <body> once and is never re-rendered, so a pick that comes back
+   after a render still has a live element with the listener on it. On the phone the page
+   asks Android for the photo instead (Android.pickImage), so the WebView file-chooser is
+   not in the path at all. If nothing comes back, the sheet says so instead of staying quiet. */
+const avfEl = document.createElement('input');
+avfEl.type = 'file'; avfEl.accept = 'image/*'; avfEl.id = 'avf'; avfEl.className = 'avf';
+document.body.appendChild(avfEl);
+let pickWait = false, pickTimer = 0, pickAt = 0;
+const pickDone = () => { pickWait = false; clearTimeout(pickTimer); };
+const avaErr = m => { pickDone(); if (!m) return; if (sheet && sheet.type === 'ava') { sheet.err = m; render(); } else toast(m); };
+const loadCrop = src => {
+  if (!src) { avaErr('الصورة ما وصلتش من المعرض. جرّب تاني.'); return; }
+  const im = new Image();
+  im.onload = () => {
+    const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+    if (!w || !h) { avaErr('الصورة ما اشتغلتش، جرّب صورة تانية'); return; }
+    pickDone();
+    sheet = { type: 'crop', src: src, img: im, iw: w, ih: h, s: 1, dx: 0, dy: 0 };
+    render();
   };
-  rd.onerror = () => { toast('ما قدرتش أقرا الصورة'); };
-  rd.readAsDataURL(f);
+  im.onerror = () => avaErr('الصورة ما اشتغلتش، جرّب صورة تانية');
+  im.src = src;
+};
+const pickArm = () => { pickWait = true; pickAt = Date.now(); clearTimeout(pickTimer); };
+const pickWatch = () => {
+  if (!pickWait || Date.now() - pickAt < 500) return;
+  clearTimeout(pickTimer);
+  pickTimer = setTimeout(() => { if (pickWait) avaErr('الصورة ما رجعتش من المعرض. جرّب تختارها تاني.'); }, 3000);
+};
+window.addEventListener('focus', pickWatch);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pickWatch(); });
+function pickAva() {
+  pickArm();
+  if (window.Android && window.Android.pickImage) { try { window.Android.pickImage(); return; } catch (err) {} }
+  try { avfEl.value = ''; avfEl.click(); } catch (err) { avaErr('ما قدرتش أفتح معرض الصور'); }
+}
+avfEl.addEventListener('change', () => {
+  const f = avfEl.files && avfEl.files[0];
+  if (!f) { avaErr('مافيش صورة اتاختارت'); return; }
+  try {
+    const rd = new FileReader();
+    rd.onload = () => loadCrop(rd.result);
+    rd.onerror = () => avaErr('ما قدرتش أقرا الصورة');
+    rd.readAsDataURL(f);
+  } catch (err) { avaErr('ما قدرتش أقرا الصورة'); }
+  try { avfEl.value = ''; } catch (err) {}
 });
+window.__avaNative = d => { pickDone(); loadCrop(d); };
+window.__avaNativeErr = m => avaErr(m || '');
 (function () {
   let on = false, px = 0, py = 0, dx0 = 0, dy0 = 0;
   const hit = e => (e.target && e.target.closest && e.target.closest('#avp')) || null;
@@ -676,10 +713,12 @@ document.addEventListener('click', ev => {
     save(); sheet = null;
   }
   else if (a === 'avaOpen') sheet = { type: 'ava' };
-  else if (a === 'avaPick') { const f = document.getElementById('avf'); if (f) f.click(); }
+  else if (a === 'avaPick') { pickAva(); }
   else if (a === 'avaClear') { const ac = ACC.list.find(x => x.id === ACC.active); if (ac && ac.av) { delete ac.av; saveAcc(); } sheet = null; toast('اتشالت الصورة'); }
   else if (a === 'avaSave') {
-    const url = cropData(); const ac = ACC.list.find(x => x.id === ACC.active);
+    let url = '';
+    try { url = cropData(); } catch (err) { sheet.err = 'القص ما اشتغلش، جرّب تختار الصورة تاني'; render(); return; }
+    const ac = ACC.list.find(x => x.id === ACC.active);
     if (ac) { const prev = ac.av; ac.av = url;
       try { localStorage.setItem(AKEY, JSON.stringify(ACC)); } catch (err) { if (prev) ac.av = prev; else delete ac.av; sheet = null; toast('المساحة مليانة، جرّب صورة تانية'); return; } }
     sheet = null; toast('اتحفظت الصورة');
