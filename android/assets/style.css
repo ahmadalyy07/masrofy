@@ -312,3 +312,12 @@ h1{font-size:30px;font-weight:800;margin:6px 4px 16px;letter-spacing:-.2px}
 .ava{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none;background:#fff;box-shadow:0 6px 16px rgba(86,110,170,.22),inset 0 0 0 1px rgba(255,255,255,.7)}
 .ava-l{display:grid;place-items:center;font-weight:800;font-size:18px;color:#fff;background:linear-gradient(135deg,#5b86e6,#7aa0f0);box-shadow:0 6px 16px rgba(68,104,214,.28)}
 @media (max-height:700px){.ava{width:40px;height:40px}.ava-l{font-size:15px}}
+/* avatar picker + crop */
+.avab{border-radius:50%;line-height:0;display:block;flex:none}
+.avf{display:none}
+.avbig{display:flex;justify-content:center;margin:2px 0 16px}
+.avbig .ava{width:96px;height:96px;font-size:34px}
+.avp{width:240px;height:240px;border-radius:50%;overflow:hidden;margin:4px auto 12px;position:relative;background:#e8ecf8;touch-action:none;box-shadow:0 10px 26px rgba(86,110,170,.2)}
+.avp img{position:absolute;left:50%;top:50%;max-width:none;will-change:transform}
+.avr{display:flex;align-items:center;gap:10px;margin:0 8px 8px}
+.avr input{flex:1;accent-color:#4a78e0}

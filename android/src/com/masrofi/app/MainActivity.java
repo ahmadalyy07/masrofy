@@ -2,6 +2,7 @@ package com.masrofi.app;
 import android.app.Activity;
 import android.content.*;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
@@ -9,6 +10,8 @@ import android.webkit.*;
 
 public class MainActivity extends Activity {
   WebView web;
+  ValueCallback<Uri[]> fileCb;
+  static final int REQ_FILE = 4811;
   static MainActivity inst;
   static void updFail() { final MainActivity a = inst; if (a != null && a.web != null) a.runOnUiThread(new Runnable() { public void run() { a.web.evaluateJavascript("window.__updState&&window.__updState('')", null); } }); }
   @Override protected void onCreate(Bundle b) {
@@ -57,6 +60,18 @@ public class MainActivity extends Activity {
         return q;
       }
     }, "Android");
+    web.setWebChromeClient(new WebChromeClient() {
+      @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
+        if (fileCb != null) { fileCb.onReceiveValue(null); }
+        fileCb = cb;
+        Intent i = null;
+        try { i = params.createIntent(); } catch (Exception e) {}
+        if (i == null) { i = new Intent(Intent.ACTION_GET_CONTENT); }
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("image/*");
+        try { startActivityForResult(i, REQ_FILE); return true; } catch (Exception e) { fileCb = null; return false; }
+      }
+    });
     web.setWebViewClient(new WebViewClient());
     setContentView(web);
     web.loadUrl("file:///android_asset/index.html");
@@ -67,6 +82,23 @@ public class MainActivity extends Activity {
   static String pendDay = "";
   void grabDay(Intent i) { try { if (i != null && i.hasExtra("day")) { pendDay = i.getStringExtra("day"); if (pendDay == null) pendDay = ""; i.removeExtra("day"); } } catch (Exception e) {} }
   @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); grabDay(i); if (web != null) web.evaluateJavascript("window.__day&&window.__day()", null); }
+  @Override protected void onActivityResult(int req, int res, Intent data) {
+    if (req == REQ_FILE) {
+      Uri[] out = null;
+      if (res == RESULT_OK && data != null) {
+        if (data.getClipData() != null) {
+          int n = data.getClipData().getItemCount();
+          out = new Uri[n];
+          for (int i = 0; i < n; i++) { out[i] = data.getClipData().getItemAt(i).getUri(); }
+        } else if (data.getData() != null) {
+          out = new Uri[] { data.getData() };
+        }
+      }
+      if (fileCb != null) { fileCb.onReceiveValue(out); fileCb = null; }
+      return;
+    }
+    super.onActivityResult(req, res, data);
+  }
   @Override public void onBackPressed() {
     if (web.canGoBack()) web.goBack(); else super.onBackPressed();
   }

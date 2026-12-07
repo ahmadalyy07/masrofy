@@ -55,3 +55,5 @@ body{background:linear-gradient(160deg,#101a30 0%,#131c33 45%,#11242b 100%) fixe
 .icb.on{background:linear-gradient(135deg,rgba(126,163,242,.32),rgba(92,200,180,.24));color:#b9cdfb}
 .swc.on{box-shadow:0 0 0 2.5px #7ea3f2}
 .ava{box-shadow:0 6px 16px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.16)}
+.avp{background:#1b2540}
+.avr input{accent-color:#7ea3f2}

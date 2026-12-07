@@ -90,7 +90,14 @@ KEY = DKEY(ACC.active);
 const saveAcc = () => { try { localStorage.setItem(AKEY, JSON.stringify(ACC)); } catch (e) {} };
 const isPrimary = () => !!(ACC.list[0] && ACC.list[0].id === ACC.active);
 const accName = id => { const a = ACC.list.find(x => x.id === (id || ACC.active)); return a ? (a.name || '') : ''; };
-const avaHtml = () => isPrimary() ? '<img class="ava" src="avatar.jpg" alt="" width="48" height="48" decoding="async">' : `<div class="ava ava-l">${esc((accName() || '?').trim().charAt(0))}</div>`;
+const accObj = () => ACC.list.find(x => x.id === ACC.active) || {};
+const hasPhoto = () => !!accObj().av;
+const avaHtml = () => {
+  const a = accObj();
+  if (a.av) return `<img class="ava" src="${a.av}" alt="" width="48" height="48">`;
+  if (isPrimary()) return '<img class="ava" src="avatar.jpg" alt="" width="48" height="48" decoding="async">';
+  return `<div class="ava ava-l">${esc((accName() || '?').trim().charAt(0))}</div>`;
+};
 let S = load(); if (!S.archive) S.archive = [];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} try { if (window.__sync) window.__sync.changed(); } catch (e) {} try { if (window.Android) window.Android.sync(String(S.wallet), String(todayTotal())); } catch (e) {} };
 let reveal = false, lastTap = 0, upd = null;
@@ -140,7 +147,7 @@ function pressKey(k) {
 const homeView = () => {
   const recent = S.expenses.slice(0, 3);
   return `<div class="screen home r${Math.max(2, Math.ceil(S.cats.length / 2))}">
-    <div class="hhead"><div class="greet">${avaHtml()}<h1>أهلاً${accName() ? ' ' + esc(accName()) : ''}</h1></div><div class="hbtns"><button class="themebtn" data-act="acctOpen" aria-label="الحسابات">${ic('me', 20)}</button><button class="themebtn" data-act="syncOpen" aria-label="مزامنة">${ic('sync', 20)}${syncDot()}</button><button class="themebtn" data-act="theme" aria-label="الوضع">${ic(window.__theme === 'dark' ? 'sun' : 'moon', 20)}</button></div></div>
+    <div class="hhead"><div class="greet"><button class="avab" data-act="avaOpen" aria-label="صورة الحساب">${avaHtml()}</button><h1>أهلاً${accName() ? ' ' + esc(accName()) : ''}</h1></div><div class="hbtns"><button class="themebtn" data-act="acctOpen" aria-label="الحسابات">${ic('me', 20)}</button><button class="themebtn" data-act="syncOpen" aria-label="مزامنة">${ic('sync', 20)}${syncDot()}</button><button class="themebtn" data-act="theme" aria-label="الوضع">${ic(window.__theme === 'dark' ? 'sun' : 'moon', 20)}</button></div></div>
     <div class="row-top">
       <div class="wallet ${S.wallet < 0 && reveal ? 'neg' : ''}" data-act="walletTap" style="flex:1">
         <img class="wm" src="moto.png" alt="" draggable="false">
@@ -267,6 +274,17 @@ const syncSheet = () => {
 const sheetView = () => {
   if (!sheet) return '';
   let body = '';
+  if (sheet.type === 'ava') body = `<div class="sheet">${sheetHead('صورة الحساب')}
+    <div class="avbig">${avaHtml()}</div>
+    <div class="acts"><button class="btn main" data-act="avaPick">${hasPhoto() ? 'غيّر الصورة' : 'اختار صورة من الجوال'}</button></div>
+    ${hasPhoto() ? `<div class="acts" style="margin-top:10px"><button class="btn soft" data-act="avaClear">شيل الصورة</button></div>` : ''}
+    <p class="sub" style="font-size:13px;margin:14px 6px 0">الصورة بتتحفظ على الجهاز بس، وكل حساب له صورته. بعد ما تختارها تقدر تسحبها وتكبّرها قبل الحفظ.</p>
+    <input type="file" id="avf" accept="image/*" class="avf"></div>`; else
+  if (sheet.type === 'crop') body = `<div class="sheet">${sheetHead('ظبط الصورة')}
+    <div class="avp" id="avp"><img id="avi" src="${sheet.src}" alt=""></div>
+    <div class="avr"><span class="sub">تكبير</span><input type="range" id="avr" min="1" max="3" step="0.01" value="${sheet.s}"></div>
+    <p class="sub" style="font-size:13px;margin:4px 6px 0">اسحب الصورة تحدد مكانها، والمسطرة بتكبّرها وتصغّرها.</p>
+    <div class="acts" style="margin-top:14px"><button class="btn soft" data-act="close">إلغاء</button><button class="btn main" data-act="avaSave">حفظ</button></div></div>`; else
   if (sheet.type === 'sync') body = syncSheet(); else
   if (sheet.type === 'plus') {
     body = `<div class="sheet">${sheetHead('إضافة فلوس')}
@@ -385,6 +403,7 @@ function render() {
   const sc = app.querySelector('.screen'); const st = sc ? sc.scrollTop : 0;
   const fa = document.activeElement; const fid = fa && fa.id && /^(INPUT|TEXTAREA)$/.test(fa.tagName) ? fa.id : null; let fs = 0, fe = 0; try { if (fid) { fs = fa.selectionStart; fe = fa.selectionEnd; } } catch (e) {}
   app.innerHTML = body + updBanner() + tabs() + sheetView() + (toastMsg ? `<div class="toast">${esc(toastMsg)}</div>` : '');
+  if (sheet && sheet.type === 'crop' && window.__cropApply) window.__cropApply();
   const ns = app.querySelector('.screen'); if (ns && sc) ns.scrollTop = st;
   if (fid) { const nf = document.getElementById(fid); if (nf) { try { nf.focus(); nf.setSelectionRange(fs, fe); } catch (e) {} } }
   if (!sheet) shown = null;
@@ -414,6 +433,7 @@ document.addEventListener('input', e => {
 document.addEventListener('compositionupdate', e => { const t = e.target; setTimeout(() => fixCaret(t), 0); });
 document.addEventListener('compositionend', e => { const t = e.target; fixCaret(t); setTimeout(() => fixCaret(t), 0); });
 document.addEventListener('input', e => {
+  if (e.target.id === 'avr' && sheet && sheet.type === 'crop') { sheet.s = parseFloat(e.target.value) || 1; cropApply(); return; }
   if (e.target.id === 'nm' && sheet) {
     sheet.name = e.target.value;
     const sg = document.getElementById('sug'); if (sg) sg.innerHTML = sugHtml();
@@ -455,6 +475,58 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target &&
   document.addEventListener('touchstart', e => { const s = sc(); if (busy || sheet || !s || s.scrollTop > 0 || e.touches.length !== 1) { y0 = null; return; } y0 = e.touches[0].clientY; pull = 0; }, { passive: true });
   document.addEventListener('touchmove', e => { if (y0 === null) return; const d = e.touches[0].clientY - y0; if (d <= 0) { pull = 0; setBar(0); return; } pull = Math.min(d, 140); setBar(Math.min(pull * 0.5, 60), pull > 90 ? 'سيب عشان يتحدّث' : 'اسحب لتحت للتحديث'); }, { passive: true });
   document.addEventListener('touchend', () => { if (y0 === null) return; const go = pull > 90; y0 = null; if (go) doRefresh(); else setBar(0); }, { passive: true });
+})();
+const CROP_P = 240, CROP_C = 400;
+const cropGeom = () => { const base = CROP_P / Math.min(sheet.iw, sheet.ih); return { w: sheet.iw * base * sheet.s, h: sheet.ih * base * sheet.s }; };
+const cropApply = () => {
+  if (!sheet || sheet.type !== 'crop') return;
+  const el = document.getElementById('avi'); if (!el) return;
+  const g = cropGeom();
+  const mx = Math.max(0, (g.w - CROP_P) / 2), my = Math.max(0, (g.h - CROP_P) / 2);
+  sheet.dx = Math.max(-mx, Math.min(mx, sheet.dx));
+  sheet.dy = Math.max(-my, Math.min(my, sheet.dy));
+  el.style.width = g.w + 'px'; el.style.height = g.h + 'px';
+  el.style.transform = 'translate(-50%,-50%) translate(' + sheet.dx.toFixed(1) + 'px,' + sheet.dy.toFixed(1) + 'px)';
+};
+window.__cropApply = cropApply;
+const cropData = () => {
+  const g = cropGeom(), k = CROP_C / CROP_P;
+  const cv = document.createElement('canvas'); cv.width = CROP_C; cv.height = CROP_C;
+  const cx = cv.getContext('2d');
+  cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, CROP_C, CROP_C);
+  const w = g.w * k, h = g.h * k;
+  cx.drawImage(sheet.img, CROP_C / 2 + sheet.dx * k - w / 2, CROP_C / 2 + sheet.dy * k - h / 2, w, h);
+  return cv.toDataURL('image/jpeg', 0.8);
+};
+document.addEventListener('change', e => {
+  if (!e.target || e.target.id !== 'avf') return;
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  try { e.target.value = ''; } catch (err) {}
+  const rd = new FileReader();
+  rd.onload = () => {
+    const im = new Image();
+    im.onload = () => { sheet = { type: 'crop', src: rd.result, img: im, iw: im.naturalWidth || im.width, ih: im.naturalHeight || im.height, s: 1, dx: 0, dy: 0 }; render(); };
+    im.onerror = () => { toast('الصورة ما اشتغلتش'); };
+    im.src = rd.result;
+  };
+  rd.onerror = () => { toast('ما قدرتش أقرا الصورة'); };
+  rd.readAsDataURL(f);
+});
+(function () {
+  let on = false, px = 0, py = 0, dx0 = 0, dy0 = 0;
+  const hit = e => (e.target && e.target.closest && e.target.closest('#avp')) || null;
+  document.addEventListener('pointerdown', e => {
+    if (!sheet || sheet.type !== 'crop' || !hit(e)) return;
+    on = true; px = e.clientX; py = e.clientY; dx0 = sheet.dx; dy0 = sheet.dy;
+    if (e.cancelable) { try { e.preventDefault(); } catch (err) {} }
+  }, { passive: false });
+  document.addEventListener('pointermove', e => {
+    if (!on || !sheet || sheet.type !== 'crop') return;
+    sheet.dx = dx0 + (e.clientX - px); sheet.dy = dy0 + (e.clientY - py); cropApply();
+  }, { passive: true });
+  const end = () => { on = false; };
+  document.addEventListener('pointerup', end, { passive: true });
+  document.addEventListener('pointercancel', end, { passive: true });
 })();
 (function () {
   const W = 150;
@@ -602,6 +674,15 @@ document.addEventListener('click', ev => {
       S.wallet = Math.round((S.wallet + m) * 100) / 100; toast('اتحولت للمحفظة');
     }
     save(); sheet = null;
+  }
+  else if (a === 'avaOpen') sheet = { type: 'ava' };
+  else if (a === 'avaPick') { const f = document.getElementById('avf'); if (f) f.click(); }
+  else if (a === 'avaClear') { const ac = ACC.list.find(x => x.id === ACC.active); if (ac && ac.av) { delete ac.av; saveAcc(); } sheet = null; toast('اتشالت الصورة'); }
+  else if (a === 'avaSave') {
+    const url = cropData(); const ac = ACC.list.find(x => x.id === ACC.active);
+    if (ac) { const prev = ac.av; ac.av = url;
+      try { localStorage.setItem(AKEY, JSON.stringify(ACC)); } catch (err) { if (prev) ac.av = prev; else delete ac.av; sheet = null; toast('المساحة مليانة، جرّب صورة تانية'); return; } }
+    sheet = null; toast('اتحفظت الصورة');
   }
   else if (a === 'acctOpen') sheet = { type: 'acct' };
   else if (a === 'acctNew') sheet = { type: 'acctEdit', id: '', name: '' };
