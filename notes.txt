@@ -1,3 +1,1 @@
-تقدر تحط صورتك بنفسك لكل حساب، وتسحبها وتكبّرها قبل الحفظ
-
-2.0.37: native photo pick (Android.pickImage) + fixed WebView file chooser; static #avf input; visible errors.
+الأقسام بقت في صف واحد: الأيقونة جمب الاسم والكارت بقى رفيع وأشيك
