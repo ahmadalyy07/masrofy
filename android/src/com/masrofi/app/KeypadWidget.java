@@ -18,11 +18,11 @@ public class KeypadWidget extends AppWidgetProvider {
   // نفس ألوان الأقسام اللي في التطبيق (PALETTE في app.js)
   static final String[] PAL_BG = {"#c3d6fb","#fbd5b8","#c4e8dc","#f6c6d3","#d9d6f7","#f7e6a8","#cddfe8","#e3dcc9"};
   static final String[] PAL_DEEP = {"#8fb2f2","#f0b183","#7fceb5","#ec9fb4","#a79ff0","#dfc257","#8fb6c9","#bfa87d"};
-  static final int[] PILL_L = {R.drawable.w_catp0,R.drawable.w_catp1,R.drawable.w_catp2,R.drawable.w_catp3,R.drawable.w_catp4,R.drawable.w_catp5,R.drawable.w_catp6,R.drawable.w_catp7};
-  static final int[] PILL_D = {R.drawable.w_catp0d,R.drawable.w_catp1d,R.drawable.w_catp2d,R.drawable.w_catp3d,R.drawable.w_catp4d,R.drawable.w_catp5d,R.drawable.w_catp6d,R.drawable.w_catp7d};
+  static final int[] PILL_L = {R.drawable.w_glassp0,R.drawable.w_glassp1,R.drawable.w_glassp2,R.drawable.w_glassp3,R.drawable.w_glassp4,R.drawable.w_glassp5,R.drawable.w_glassp6,R.drawable.w_glassp7};
+  static final int[] PILL_D = {R.drawable.w_glassp0d,R.drawable.w_glassp1d,R.drawable.w_glassp2d,R.drawable.w_glassp3d,R.drawable.w_glassp4d,R.drawable.w_glassp5d,R.drawable.w_glassp6d,R.drawable.w_glassp7d};
   static final String[] DEF_ID = {"work","home","me","mom"};
   static final String[] DEF_NAME = {"شغل","بيت","شخصي","أمي"};
-  static final int MAXC = 8;
+  static final int SLOTS = 5;   // الأقسام في سطر واحد بس
 
   static class Cat { String id = ""; String name = ""; String bg = ""; String deep = ""; int pal = 0; }
 
@@ -89,34 +89,31 @@ public class KeypadWidget extends AppWidgetProvider {
   }
 
   static void addCats(Context c, RemoteViews v, List<Cat> cs, boolean dk) {
-    boolean more = cs.size() > MAXC;
-    int show = more ? MAXC - 1 : cs.size();
-    int idx = 0;
-    while (idx < show) {
-      RemoteViews row = new RemoteViews(c.getPackageName(), R.layout.w_catrow);
-      int filled = 0;
-      while (idx < show && filled < 4) {
-        Cat k = cs.get(idx);
-        RemoteViews b = new RemoteViews(c.getPackageName(), R.layout.w_catbtn);
-        b.setTextViewText(R.id.catb, k.name);
-        b.setInt(R.id.catb, "setBackgroundResource", dk ? PILL_D[k.pal] : PILL_L[k.pal]);
-        b.setTextColor(R.id.catb, dk ? mixHex(k.deep, "#ffffff", 0.35f) : mixHex(k.deep, "#1e2a49", 0.55f));
-        b.setOnClickPendingIntent(R.id.catb, pi(c, 200 + idx, "com.masrofi.app.CAT", "cat", k.id));
-        row.addView(R.id.rowline, b);
-        idx++; filled++;
-      }
-      if (more && idx >= show) {
-        RemoteViews b = new RemoteViews(c.getPackageName(), R.layout.w_catbtn);
-        b.setTextViewText(R.id.catb, "المزيد");
-        b.setInt(R.id.catb, "setBackgroundResource", dk ? PILL_D[6] : PILL_L[6]);
-        b.setTextColor(R.id.catb, dk ? 0xFFEEF2FB : 0xFF2A3550);
-        b.setOnClickPendingIntent(R.id.catb, PendingIntent.getActivity(c, 299, new Intent(c, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-        row.addView(R.id.rowline, b);
-        filled++;
-      }
-      while (filled < 4) { row.addView(R.id.rowline, new RemoteViews(c.getPackageName(), R.layout.w_catspacer)); filled++; }
-      v.addView(R.id.catsgrid, row);
+    boolean more = cs.size() > SLOTS;
+    int show = more ? SLOTS - 1 : cs.size();
+    RemoteViews row = new RemoteViews(c.getPackageName(), R.layout.w_catrow);
+    int filled = 0;
+    for (int i = 0; i < show; i++) {
+      Cat k = cs.get(i);
+      RemoteViews b = new RemoteViews(c.getPackageName(), R.layout.w_catbtn);
+      b.setTextViewText(R.id.catb, k.name);
+      b.setInt(R.id.catb, "setBackgroundResource", dk ? PILL_D[k.pal] : PILL_L[k.pal]);
+      b.setTextColor(R.id.catb, dk ? mixHex(k.deep, "#ffffff", 0.5f) : mixHex(k.deep, "#14203a", 0.75f));
+      b.setOnClickPendingIntent(R.id.catb, pi(c, 200 + i, "com.masrofi.app.CAT", "cat", k.id));
+      row.addView(R.id.rowline, b);
+      filled++;
     }
+    if (more) {
+      RemoteViews b = new RemoteViews(c.getPackageName(), R.layout.w_catbtn);
+      b.setTextViewText(R.id.catb, "المزيد");
+      b.setInt(R.id.catb, "setBackgroundResource", dk ? PILL_D[6] : PILL_L[6]);
+      b.setTextColor(R.id.catb, dk ? 0xFFEEF2FB : 0xFF2A3550);
+      b.setOnClickPendingIntent(R.id.catb, PendingIntent.getActivity(c, 299, new Intent(c, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+      row.addView(R.id.rowline, b);
+      filled++;
+    }
+    while (filled < SLOTS) { row.addView(R.id.rowline, new RemoteViews(c.getPackageName(), R.layout.w_catspacer)); filled++; }
+    v.addView(R.id.catsgrid, row);
   }
 
   static void update(Context c, AppWidgetManager m, int id) {
@@ -129,12 +126,13 @@ public class KeypadWidget extends AppWidgetProvider {
     v.setOnClickPendingIntent(R.id.kdot, pi(c, 110, "com.masrofi.app.KEY", "k", "."));
     v.setOnClickPendingIntent(R.id.kdel, pi(c, 111, "com.masrofi.app.KEY", "k", "del"));
     boolean dk = "dark".equals(p.getString("theme", "light"));
-    v.setInt(R.id.panel, "setBackgroundResource", dk ? R.drawable.w_panel_dark : R.drawable.w_panel);
-    v.setInt(R.id.dcard, "setBackgroundResource", dk ? R.drawable.w_card_dark : R.drawable.w_card);
+    // الجذر متسمّي @android:id/background وشفافيته بين 1 و254: ده اللي بيخلي لانشر سامسونج (One UI 7+) يعمل بلور لورق الحائط وراه
+    v.setInt(android.R.id.background, "setBackgroundResource", dk ? R.drawable.w_glass_panel_dark : R.drawable.w_glass_panel);
+    v.setInt(R.id.dcard, "setBackgroundResource", dk ? R.drawable.w_glass_card_dark : R.drawable.w_glass_card);
     int[] ks = {R.id.k0,R.id.k1,R.id.k2,R.id.k3,R.id.k4,R.id.k5,R.id.k6,R.id.k7,R.id.k8,R.id.k9,R.id.kdot,R.id.kdel};
     for (int kk : ks) {
-      v.setInt(kk, "setBackgroundResource", dk ? R.drawable.w_key_dark : R.drawable.w_key);
-      v.setTextColor(kk, dk ? 0xFFEEF2FB : 0xFF26324D);
+      v.setInt(kk, "setBackgroundResource", dk ? R.drawable.w_glass_key_dark : R.drawable.w_glass_key);
+      v.setTextColor(kk, dk ? 0xFFF2F6FF : 0xFF1F2A45);
     }
     addCats(c, v, cats(c), dk);
     m.updateAppWidget(id, v);
