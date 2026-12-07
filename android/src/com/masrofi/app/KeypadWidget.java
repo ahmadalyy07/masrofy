@@ -132,7 +132,7 @@ public class KeypadWidget extends AppWidgetProvider {
     int[] ks = {R.id.k0,R.id.k1,R.id.k2,R.id.k3,R.id.k4,R.id.k5,R.id.k6,R.id.k7,R.id.k8,R.id.k9,R.id.kdot,R.id.kdel};
     for (int kk : ks) {
       v.setInt(kk, "setBackgroundResource", dk ? R.drawable.w_glass_key_dark : R.drawable.w_glass_key);
-      v.setTextColor(kk, dk ? 0xFFF2F6FF : 0xFF1F2A45);
+      v.setTextColor(kk, dk ? 0xFFE9EEFB : 0xFFEEF3FF);
     }
     addCats(c, v, cats(c), dk);
     m.updateAppWidget(id, v);
