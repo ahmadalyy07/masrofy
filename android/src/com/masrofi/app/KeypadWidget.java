@@ -127,12 +127,12 @@ public class KeypadWidget extends AppWidgetProvider {
     v.setOnClickPendingIntent(R.id.kdel, pi(c, 111, "com.masrofi.app.KEY", "k", "del"));
     boolean dk = "dark".equals(p.getString("theme", "light"));
     // الجذر متسمّي @android:id/background وشفافيته بين 1 و254: ده اللي بيخلي لانشر سامسونج (One UI 7+) يعمل بلور لورق الحائط وراه
-    v.setInt(android.R.id.background, "setBackgroundResource", dk ? R.drawable.w_glass_panel_dark : R.drawable.w_glass_panel);
+    v.setInt(R.id.panel, "setBackgroundResource", dk ? R.drawable.w_glass_panel_dark : R.drawable.w_glass_panel);
     v.setInt(R.id.dcard, "setBackgroundResource", dk ? R.drawable.w_glass_card_dark : R.drawable.w_glass_card);
     int[] ks = {R.id.k0,R.id.k1,R.id.k2,R.id.k3,R.id.k4,R.id.k5,R.id.k6,R.id.k7,R.id.k8,R.id.k9,R.id.kdot,R.id.kdel};
     for (int kk : ks) {
       v.setInt(kk, "setBackgroundResource", dk ? R.drawable.w_glass_key_dark : R.drawable.w_glass_key);
-      v.setTextColor(kk, dk ? 0xFFE9EEFB : 0xFFEEF3FF);
+      v.setTextColor(kk, dk ? 0xFFF2F6FF : 0xFF1F2A45);
     }
     addCats(c, v, cats(c), dk);
     m.updateAppWidget(id, v);
