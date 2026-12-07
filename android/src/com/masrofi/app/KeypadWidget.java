@@ -6,6 +6,10 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.os.Build;
+import android.os.Bundle;
+import android.util.TypedValue;
+import android.view.View;
 import android.widget.RemoteViews;
 import android.widget.Toast;
 import java.util.ArrayList;
@@ -18,8 +22,6 @@ public class KeypadWidget extends AppWidgetProvider {
   // نفس ألوان الأقسام اللي في التطبيق (PALETTE في app.js)
   static final String[] PAL_BG = {"#c3d6fb","#fbd5b8","#c4e8dc","#f6c6d3","#d9d6f7","#f7e6a8","#cddfe8","#e3dcc9"};
   static final String[] PAL_DEEP = {"#8fb2f2","#f0b183","#7fceb5","#ec9fb4","#a79ff0","#dfc257","#8fb6c9","#bfa87d"};
-  static final int[] PILL_L = {R.drawable.w_glassp0,R.drawable.w_glassp1,R.drawable.w_glassp2,R.drawable.w_glassp3,R.drawable.w_glassp4,R.drawable.w_glassp5,R.drawable.w_glassp6,R.drawable.w_glassp7};
-  static final int[] PILL_D = {R.drawable.w_glassp0d,R.drawable.w_glassp1d,R.drawable.w_glassp2d,R.drawable.w_glassp3d,R.drawable.w_glassp4d,R.drawable.w_glassp5d,R.drawable.w_glassp6d,R.drawable.w_glassp7d};
   static final String[] DEF_ID = {"work","home","me","mom"};
   static final String[] DEF_NAME = {"شغل","بيت","شخصي","أمي"};
   static final int SLOTS = 5;   // الأقسام في سطر واحد بس
@@ -80,15 +82,7 @@ public class KeypadWidget extends AppWidgetProvider {
     } catch (Throwable t) { return 0x8fb2f2; }
   }
 
-  static int mixHex(String from, String to, float t) {
-    int a = parseHex(from), b = parseHex(to);
-    int r = Math.round(((a >> 16) & 255) + (((b >> 16) & 255) - ((a >> 16) & 255)) * t);
-    int g = Math.round(((a >> 8) & 255) + (((b >> 8) & 255) - ((a >> 8) & 255)) * t);
-    int bl = Math.round((a & 255) + ((b & 255) - (a & 255)) * t);
-    return 0xFF000000 | (r << 16) | (g << 8) | bl;
-  }
-
-  static void addCats(Context c, RemoteViews v, List<Cat> cs, boolean dk) {
+  static void addCats(Context c, RemoteViews v, List<Cat> cs) {
     boolean more = cs.size() > SLOTS;
     int show = more ? SLOTS - 1 : cs.size();
     RemoteViews row = new RemoteViews(c.getPackageName(), R.layout.w_catrow);
@@ -97,8 +91,7 @@ public class KeypadWidget extends AppWidgetProvider {
       Cat k = cs.get(i);
       RemoteViews b = new RemoteViews(c.getPackageName(), R.layout.w_catbtn);
       b.setTextViewText(R.id.catb, k.name);
-      b.setInt(R.id.catb, "setBackgroundResource", dk ? PILL_D[k.pal] : PILL_L[k.pal]);
-      b.setTextColor(R.id.catb, dk ? mixHex(k.deep, "#ffffff", 0.5f) : mixHex(k.deep, "#14203a", 0.75f));
+      b.setTextColor(R.id.catb, 0xFF000000 | parseHex(k.bg));
       b.setOnClickPendingIntent(R.id.catb, pi(c, 200 + i, "com.masrofi.app.CAT", "cat", k.id));
       row.addView(R.id.rowline, b);
       filled++;
@@ -106,14 +99,24 @@ public class KeypadWidget extends AppWidgetProvider {
     if (more) {
       RemoteViews b = new RemoteViews(c.getPackageName(), R.layout.w_catbtn);
       b.setTextViewText(R.id.catb, "المزيد");
-      b.setInt(R.id.catb, "setBackgroundResource", dk ? PILL_D[6] : PILL_L[6]);
-      b.setTextColor(R.id.catb, dk ? 0xFFEEF2FB : 0xFF2A3550);
+      b.setTextColor(R.id.catb, 0xFF9FB0CC);
       b.setOnClickPendingIntent(R.id.catb, PendingIntent.getActivity(c, 299, new Intent(c, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
       row.addView(R.id.rowline, b);
       filled++;
     }
     while (filled < SLOTS) { row.addView(R.id.rowline, new RemoteViews(c.getPackageName(), R.layout.w_catspacer)); filled++; }
     v.addView(R.id.catsgrid, row);
+  }
+
+  // 0 = صغير (كارت + كيباد) · 1 = كامل · 2 = واسع
+  static int density(AppWidgetManager m, int id) {
+    Bundle o = m.getAppWidgetOptions(id);
+    if (o == null || !o.containsKey(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)) return 1;
+    int h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0);
+    if (h <= 0) return 1;
+    if (h < 170) return 0;
+    if (h >= 240) return 2;
+    return 1;
   }
 
   static void update(Context c, AppWidgetManager m, int id) {
@@ -126,15 +129,27 @@ public class KeypadWidget extends AppWidgetProvider {
     v.setOnClickPendingIntent(R.id.kdot, pi(c, 110, "com.masrofi.app.KEY", "k", "."));
     v.setOnClickPendingIntent(R.id.kdel, pi(c, 111, "com.masrofi.app.KEY", "k", "del"));
     boolean dk = "dark".equals(p.getString("theme", "light"));
-    // الجذر متسمّي @android:id/background وشفافيته بين 1 و254: ده اللي بيخلي لانشر سامسونج (One UI 7+) يعمل بلور لورق الحائط وراه
     v.setInt(R.id.panel, "setBackgroundResource", dk ? R.drawable.w_glass_panel_dark : R.drawable.w_glass_panel);
     v.setInt(R.id.dcard, "setBackgroundResource", dk ? R.drawable.w_glass_card_dark : R.drawable.w_glass_card);
+
+    int dn = density(m, id);
+    int kt = dn == 0 ? 16 : (dn == 2 ? 20 : 18);
     int[] ks = {R.id.k0,R.id.k1,R.id.k2,R.id.k3,R.id.k4,R.id.k5,R.id.k6,R.id.k7,R.id.k8,R.id.k9,R.id.kdot,R.id.kdel};
     for (int kk : ks) {
       v.setInt(kk, "setBackgroundResource", dk ? R.drawable.w_glass_key_dark : R.drawable.w_glass_key);
-      v.setTextColor(kk, dk ? 0xFFF2F6FF : 0xFF1F2A45);
+      v.setTextColor(kk, 0xFFF2F6FF);
+      v.setTextViewTextSize(kk, TypedValue.COMPLEX_UNIT_SP, kt);
     }
-    addCats(c, v, cats(c), dk);
+
+    addCats(c, v, cats(c));
+    v.setViewVisibility(R.id.catsgrid, dn == 0 ? View.GONE : View.VISIBLE);
+    v.setViewVisibility(R.id.status, dn == 0 ? View.GONE : View.VISIBLE);
+
+    if (Build.VERSION.SDK_INT >= 31) {
+      float d = c.getResources().getDisplayMetrics().density;
+      int pad = Math.round((dn == 2 ? 10 : 8) * d);
+      v.setViewPadding(R.id.panel, pad, pad, pad, pad);
+    }
     m.updateAppWidget(id, v);
   }
 
@@ -145,6 +160,8 @@ public class KeypadWidget extends AppWidgetProvider {
   }
 
   @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { for (int id : ids) update(c, m, id); }
+
+  @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { update(c, m, id); }
 
   @Override public void onReceive(Context c, Intent i) {
     String act = i.getAction();
