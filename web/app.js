@@ -90,6 +90,7 @@ KEY = DKEY(ACC.active);
 const saveAcc = () => { try { localStorage.setItem(AKEY, JSON.stringify(ACC)); } catch (e) {} };
 const isPrimary = () => !!(ACC.list[0] && ACC.list[0].id === ACC.active);
 const accName = id => { const a = ACC.list.find(x => x.id === (id || ACC.active)); return a ? (a.name || '') : ''; };
+const avaHtml = () => isPrimary() ? '<img class="ava" src="avatar.jpg" alt="" width="42" height="42" decoding="async">' : `<div class="ava ava-l">${esc((accName() || '?').trim().charAt(0))}</div>`;
 let S = load(); if (!S.archive) S.archive = [];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} try { if (window.__sync) window.__sync.changed(); } catch (e) {} };
 let reveal = false, lastTap = 0, upd = null;
@@ -139,7 +140,7 @@ function pressKey(k) {
 const homeView = () => {
   const recent = S.expenses.slice(0, 3);
   return `<div class="screen home r${Math.max(2, Math.ceil(S.cats.length / 2))}">
-    <div class="hhead"><h1>أهلاً${accName() ? ' ' + esc(accName()) : ''}</h1><div class="hbtns"><button class="themebtn" data-act="acctOpen" aria-label="الحسابات">${ic('me', 20)}</button><button class="themebtn" data-act="syncOpen" aria-label="مزامنة">${ic('sync', 20)}${syncDot()}</button><button class="themebtn" data-act="theme" aria-label="الوضع">${ic(window.__theme === 'dark' ? 'sun' : 'moon', 20)}</button></div></div>
+    <div class="hhead"><div class="greet">${avaHtml()}<h1>أهلاً${accName() ? ' ' + esc(accName()) : ''}</h1></div><div class="hbtns"><button class="themebtn" data-act="acctOpen" aria-label="الحسابات">${ic('me', 20)}</button><button class="themebtn" data-act="syncOpen" aria-label="مزامنة">${ic('sync', 20)}${syncDot()}</button><button class="themebtn" data-act="theme" aria-label="الوضع">${ic(window.__theme === 'dark' ? 'sun' : 'moon', 20)}</button></div></div>
     <div class="row-top">
       <div class="wallet ${S.wallet < 0 && reveal ? 'neg' : ''}" data-act="walletTap" style="flex:1">
         <img class="wm" src="moto.png" alt="" draggable="false">
@@ -368,7 +369,7 @@ const sheetView = () => {
     body = `<div class="sheet full">${sheetHead(sheet.id ? 'تعديل القسم' : 'قسم جديد')}<div class="flowtop">
       <input class="field" id="nm" placeholder="اسم القسم (مثلا سفر)" value="${esc(sheet.name)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" dir="rtl" enterkeyhint="done">
       <div class="sub" style="text-align:center;font-size:13px;margin:2px 0 8px">اللون</div>
-      <div class="swatches">${PALETTE.map(pp => `<button class="sw${sheet.bg === pp[0] ? ' on' : ''}" style="background:${pp[0]}" data-act="catCol" data-bg="${pp[0]}" data-deep="${pp[1]}" aria-label="لون"></button>`).join('')}</div>
+      <div class="swatches">${PALETTE.map(pp => `<button class="swc${sheet.bg === pp[0] ? ' on' : ''}" style="background:${pp[0]}" data-act="catCol" data-bg="${pp[0]}" data-deep="${pp[1]}" aria-label="لون"></button>`).join('')}</div>
       <div class="sub" style="text-align:center;font-size:13px;margin:2px 0 8px">الشكل</div>
       <div class="ics">${CAT_ICS.map(n => `<button class="icb${sheet.ic === n ? ' on' : ''}" data-act="catIc" data-ic="${n}" aria-label="${n}">${ic(n, 20)}</button>`).join('')}</div>
       </div>
@@ -456,30 +457,49 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target &&
   document.addEventListener('touchend', () => { if (y0 === null) return; const go = pull > 90; y0 = null; if (go) doRefresh(); else setBar(0); }, { passive: true });
 })();
 (function () {
-  let sx = 0, sy = 0, row = null, sw = false, off = 0, last = 0, openRow = null;
   const W = 150;
-  const shut = r => { if (!r) return; r.style.transition = 'transform .2s'; r.style.transform = ''; r.parentNode.classList.remove('sw'); if (openRow === r) openRow = null; };
+  let sx = 0, sy = 0, row = null, sw = false, off = 0, px = 0, openRow = null, kill = null, kx = 0, ky = 0;
+  const live = r => !!(r && r.isConnected);
+  const setT = (r, v, anim) => { r.style.transition = anim ? 'transform .18s ease-out' : 'none'; r.style.transform = v ? 'translateX(' + Math.round(v) + 'px)' : ''; };
+  const shut = r => { if (!r) return; setT(r, 0, true); if (r.parentNode) r.parentNode.classList.remove('rev'); if (openRow === r) openRow = null; };
+  const open = r => { if (openRow && openRow !== r) shut(openRow); setT(r, W, true); if (r.parentNode) r.parentNode.classList.add('rev'); openRow = r; };
   document.addEventListener('touchstart', e => {
+    if (openRow && !live(openRow)) openRow = null;
     const it = e.target.closest ? e.target.closest('.swrap > .item') : null;
-    if (openRow && (!it || it !== openRow) && !e.target.closest('.swp')) shut(openRow);
+    if (openRow && it !== openRow && !(e.target.closest && e.target.closest('.swp'))) shut(openRow);
     if (!it || e.touches.length !== 1) { row = null; return; }
-    row = it; sx = e.touches[0].clientX; sy = e.touches[0].clientY; sw = false; off = 0;
+    row = it; sx = e.touches[0].clientX; sy = e.touches[0].clientY; sw = false; off = openRow === it ? W : 0; px = off;
   }, { passive: true });
   document.addEventListener('touchmove', e => {
     if (!row) return;
+    if (!live(row) || e.touches.length !== 1) { shut(row); row = null; sw = false; return; }
     const dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
-    if (!sw) { if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.5) { sw = true; row.parentNode.classList.add('sw'); row.style.transition = 'none'; } else if (Math.abs(dy) > 12) { row = null; return; } else return; }
-    const base = openRow === row ? W : 0;
-    off = Math.max(0, Math.min(W, base + dx)); row.style.transform = 'translateX(' + off + 'px)';
+    if (!sw) {
+      if (Math.abs(dx) < 8) { if (Math.abs(dy) > 12) { row = null; } return; }
+      if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { row = null; return; }
+      sw = true;
+      if (openRow && openRow !== row) shut(openRow);
+      if (row.parentNode) row.parentNode.classList.add('rev');
+    }
+    const v = off + dx;
+    px = v < 0 ? v * 0.3 : (v > W ? W + (v - W) * 0.2 : v);
+    setT(row, px, false);
   }, { passive: true });
-  document.addEventListener('touchend', () => {
+  document.addEventListener('touchend', e => {
     if (!row) return;
-    if (sw) { last = Date.now(); row.style.transition = 'transform .2s'; if (off > W * 0.45) { row.style.transform = 'translateX(' + W + 'px)'; if (openRow && openRow !== row) shut(openRow); openRow = row; } else shut(row); }
+    if (sw) {
+      const r = row;
+      if (e.cancelable) { try { e.preventDefault(); } catch (err) {} }
+      if (px > W * 0.4) open(r); else shut(r);
+      kill = r; kx = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : -999; ky = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientY : -999;
+      setTimeout(() => { if (kill === r) kill = null; }, 350);
+    }
     row = null; sw = false;
-  }, { passive: true });
+  });
+  document.addEventListener('touchcancel', () => { if (row) { if (sw) shut(row); row = null; sw = false; } }, { passive: true });
   document.addEventListener('click', ev => {
-    if (Date.now() - last < 350) { ev.stopPropagation(); ev.preventDefault(); return; }
-    const it = ev.target.closest('.swrap > .item');
+    if (kill && kill.contains(ev.target) && Math.abs(ev.clientX - kx) < 24 && Math.abs(ev.clientY - ky) < 24) { kill = null; ev.stopPropagation(); ev.preventDefault(); return; }
+    const it = ev.target.closest ? ev.target.closest('.swrap > .item') : null;
     if (it && it === openRow) { shut(openRow); ev.stopPropagation(); ev.preventDefault(); }
   }, true);
 })();
