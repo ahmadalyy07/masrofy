@@ -618,7 +618,7 @@ document.addEventListener('click', ev => {
     let l = document.getElementById('darkcss');
     if (dk && !l) { l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'dark.css'; l.id = 'darkcss'; document.head.appendChild(l); }
     if (!dk && l) l.remove();
-    const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dk ? '#0f1626' : '#F1EDE6';
+    const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dk ? '#141719' : '#F1EDE6';
     try { if (window.Android && window.Android.theme) window.Android.theme(window.__theme); } catch (e) {}
   }
   else if (a === 'syncOpen') sheet = { type: 'sync', show: false };

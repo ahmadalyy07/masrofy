@@ -61,42 +61,44 @@ body{background:linear-gradient(160deg,#101a30 0%,#131c33 45%,#11242b 100%) fixe
 .cat .ic{box-shadow:0 8px 18px rgba(0,0,0,.45),inset 0 1.5px 0 rgba(255,255,255,.16),inset 0 -4px 9px rgba(0,0,0,.25)}
 
 
-/* ===== warm dark (matches palette C) ===== */
-:root{--ink:#F5F0E8;--ink2:#A79C8E;--ink3:#8B8175;--blue:#E0A458;--blue2:#C98F45;--glass:#241F1B;--line:#332C26;--shadow:none}
-html,body{background:#1A1714 fixed}
-body{background:#1A1714 fixed;color:var(--ink)}
-.wallet{background:#241F1B;border:1px solid #332C26;color:var(--ink);box-shadow:none}
+/* ===== neutral dark ===== */
+:root{--ink:#ECEEF0;--ink2:#9BA1A6;--ink3:#7C8388;--blue:#4E9C77;--blue2:#3F8463;--glass:#1C2023;--line:#2A2F33;--shadow:none}
+html,body{background:#141719 fixed}
+body{background:#141719 fixed;color:var(--ink)}
+.wallet{background:#1C2023;border:1px solid #2A2F33;color:var(--ink);box-shadow:none}
 .wallet::after{display:none}
 .wallet .wm{opacity:.07}
 .wallet .lbl{color:var(--ink2)}
 .wallet .amt{color:var(--ink)}
 .wallet .amt small{color:var(--ink2)}
-.wallet .hint{color:#E0A458}
-.card,.opt,.tabs,.sheet,.field,.chip,.key,.hkey,.hchip{background:#241F1B;border-color:#332C26;box-shadow:none}
-.field,.chip,.key,.hkey,.hchip{box-shadow:inset 0 0 0 1px #332C26}
-.field:focus{box-shadow:inset 0 0 0 2px #E0A458}
-.chip.on{background:#E0A458;color:#1A1714}
-.chip.q,.qa .chip.q{background:#2B2521;color:#E0A458}
+.wallet .hint{color:#4E9C77}
+.card,.opt,.tabs,.sheet,.field,.chip,.key,.hkey,.hchip{background:#1C2023;border-color:#2A2F33;box-shadow:none}
+.field,.chip,.key,.hkey,.hchip{box-shadow:inset 0 0 0 1px #2A2F33}
+.field:focus{box-shadow:inset 0 0 0 2px #4E9C77}
+.chip.on{background:#4E9C77;color:#0E1113}
+.chip.q,.qa .chip.q{background:#24292D;color:#4E9C77}
 .key{color:var(--ink)}
-.key:active{background:#2B2521}
-.key.fn{background:#2B2521;color:var(--ink2)}
-.hkey:active{background:#2B2521}
-.hkey.fn{background:#2B2521;color:var(--ink2)}
-.hchip:active,.hchip.on{background:#E0A458;color:#1A1714}
-.btn.main,.btn.ok{background:#E0A458;color:#1A1714;box-shadow:none}
-.btn.soft{background:#241F1B;color:#E0A458;box-shadow:inset 0 0 0 1.5px #E0A458}
-.tabs{background:#241F1B;border:1px solid #332C26}
-.tab.on{background:#2B2521;color:#E0A458}
+.key:active{background:#24292D}
+.key.fn{background:#24292D;color:var(--ink2)}
+.hkey{background:#1C2023;color:var(--ink)}
+.hkey:active{background:#24292D}
+.hkey.fn{background:#24292D;color:var(--ink2)}
+.hchip{color:var(--ink)}
+.hchip:active,.hchip.on{background:#4E9C77;color:#0E1113;box-shadow:none}
+.btn.main,.btn.ok{background:#4E9C77;color:#0E1113;box-shadow:none}
+.btn.soft{background:#1C2023;color:#4E9C77;box-shadow:inset 0 0 0 1.5px #4E9C77}
+.tabs{background:#1C2023;border:1px solid #2A2F33}
+.tab.on{background:#24292D;color:#4E9C77}
 .tab.on i{filter:none}
 .tab i{filter:grayscale(1) opacity(.5)}
-.sheet{background:#241F1B;border-top:1px solid #332C26}
-.scrim{background:rgba(8,6,4,.6)}
-.grab{background:#332C26}
-.x{background:#2B2521;color:var(--ink2)}
-.toast{background:rgba(245,240,232,.94);color:#1A1714}
-.item .v.pos{color:#8FD3B0}
-.dot.cd,.item .dot,.grph .dot{background:#2B2521!important;color:#E0A458!important}
-.det,.grpb .grp,.lines,.mini span{background:#2B2521}
-.cat{background:#241F1B;border:1px solid #332C26;box-shadow:none}
-.c-work .ic,.c-home .ic,.c-me .ic,.c-mom .ic{background:#2B2521;color:#E0A458}
-.avab,.themebtn{background:#241F1B;border:1px solid #332C26;color:var(--ink2)}
+.sheet{background:#1C2023;border-top:1px solid #2A2F33}
+.scrim{background:rgba(0,0,0,.6)}
+.grab{background:#2A2F33}
+.x{background:#24292D;color:var(--ink2)}
+.toast{background:rgba(236,238,240,.94);color:#141719}
+.item .v.pos{color:#6FCFA3}
+.dot.cd,.item .dot,.grph .dot{background:#24292D!important;color:#4E9C77!important}
+.det,.grpb .grp,.lines,.mini span{background:#24292D}
+.cat{background:#1C2023;border:1px solid #2A2F33;box-shadow:none}
+.c-work .ic,.c-home .ic,.c-me .ic,.c-mom .ic{background:#24292D;color:#4E9C77}
+.avab,.themebtn{background:#1C2023;border:1px solid #2A2F33;color:var(--ink2)}

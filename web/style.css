@@ -383,9 +383,8 @@ body{background:#F1EDE6 fixed;color:var(--ink)}
 .hkey{height:58px;border-radius:18px;font-size:26px;font-weight:600;color:var(--ink);display:flex;align-items:center;justify-content:center;transition:background .1s,transform .08s}
 .hkey:active{transform:scale(.96);background:#EFE9DE}
 .hkey.fn{background:#F6F1E8;color:var(--ink2);font-size:22px}
-.hchips{display:flex;gap:8px;margin-top:14px;overflow-x:auto;scrollbar-width:none}
-.hchips::-webkit-scrollbar{display:none}
-.hchip{flex:1 0 auto;min-width:0;height:52px;padding:0 14px;border-radius:16px;font-size:15px;font-weight:700;color:var(--ink);white-space:nowrap}
+.hchips{display:flex;gap:6px;margin-top:14px}
+.hchip{flex:1 1 0;min-width:0;height:52px;padding:0 4px;border-radius:16px;font-size:13.5px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 .hchip:active,.hchip.on{background:#2F6B4F;color:#fff;box-shadow:none}
 .screen.home .wallet{margin-bottom:0}
 
