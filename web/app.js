@@ -101,6 +101,7 @@ const avaHtml = () => {
 let S = load(); if (!S.archive) S.archive = [];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} try { if (window.__sync) window.__sync.changed(); } catch (e) {} };
 let reveal = false, lastTap = 0, upd = null;
+let homeAmt = '';
 let tab = 'home', sheet = null, shown = null, openCat = null, openItem = null, openArc = null, toastMsg = null, toastTimer = null;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const switchTo = id => {
@@ -145,20 +146,16 @@ function pressKey(k) {
 }
 
 const homeView = () => {
-  const recent = S.expenses.slice(0, 3);
-  return `<div class="screen home r${Math.max(2, Math.ceil(S.cats.length / 2))}">
+  const typing = homeAmt && homeAmt.length > 0;
+  return `<div class="screen home">
     <div class="hhead"><div class="greet"><button class="avab" data-act="avaOpen" aria-label="صورة الحساب">${avaHtml()}</button><h1>أهلاً${accName() ? ' ' + esc(accName()) : ''}</h1></div><div class="hbtns"><button class="themebtn" data-act="acctOpen" aria-label="الحسابات">${ic('me', 20)}</button><button class="themebtn" data-act="syncOpen" aria-label="مزامنة">${ic('sync', 20)}${syncDot()}</button><button class="themebtn" data-act="theme" aria-label="الوضع">${ic(window.__theme === 'dark' ? 'sun' : 'moon', 20)}</button></div></div>
-    <div class="row-top">
-      <div class="wallet ${S.wallet < 0 && reveal ? 'neg' : ''}" data-act="walletTap" style="flex:1">
-        <img class="wm" src="moto.png" alt="" draggable="false">
-        <div class="lbl">الي في المحفظة</div>
-        <div class="amt">${reveal ? money(S.wallet) : '*****'}<small>ج.م</small></div>
-        <div class="hint">صرفت النهاردة ${reveal ? money(todayTotal()) : '***'} ج.م · دوس مرتين</div>
-      </div>
-      <button class="plus" data-act="plus" aria-label="إضافة">${ic('plus', 28)}<span>إضافة</span></button>
+    <div class="wallet ${!typing && S.wallet < 0 && reveal ? 'neg' : ''}" data-act="walletTap">
+      <div class="lbl">${typing ? 'المبلغ اللي بتكتبه' : 'الي في المحفظة'}</div>
+      <div class="amt">${typing ? typed(homeAmt) : (reveal ? money(S.wallet) : '*****')}<small>ج.م</small></div>
+      <div class="hint">${typing ? 'اختار القسم تحت' : 'صرفت النهاردة ' + (reveal ? money(todayTotal()) : '***') + ' ج.م · دوس مرتين'}</div>
     </div>
-    <div class="sectitle-row"><div class="sectitle">اختار القسم</div><button class="mngbtn" data-act="catsOpen">${ic('edit', 13)} الأقسام</button></div>
-    <div class="cats">${S.cats.map(c => `<button class="cat" data-act="cat" data-id="${c.id}"><div class="ic" style="${isDk() ? 'background:linear-gradient(135deg,' + mix(c.deep, '#17213a', 0.5) + ',' + mix(c.deep, '#17213a', 0.7) + ');color:' + mix(c.bg, '#ffffff', 0.2) : 'background:linear-gradient(135deg,' + catLight(c) + ',' + c.bg + ');color:' + catInk(c)}">${ic(c.ic)}</div><div class="cattxt"><b>${esc(c.name)}</b></div></button>`).join('')}</div>
+    <div class="hpad">${['1','2','3','4','5','6','7','8','9'].map(k => `<button class="hkey" data-act="hk" data-k="${k}">${k}</button>`).join('')}<button class="hkey fn" data-act="hk" data-k=".">.</button><button class="hkey" data-act="hk" data-k="0">0</button><button class="hkey fn" data-act="hk" data-k="del">⌫</button></div>
+    <div class="hchips">${S.cats.map(c => `<button class="hchip" data-act="hcat" data-id="${c.id}">${esc(c.name)}</button>`).join('')}</div>
   </div>`;
 };
 
@@ -675,11 +672,29 @@ document.addEventListener('click', ev => {
   else if (a === 'walletTap') { const n = Date.now(); if (n - lastTap < 400) { reveal = !reveal; lastTap = 0; } else { lastTap = n; return; } }
   else if (a === 'k') pressKey(d.k);
   else if (a === 'qa') sheet.amt = d.v;
+  else if (a === 'hk') {
+    let v = homeAmt || ''; const k = d.k;
+    if (k === 'del') v = v.slice(0, -1);
+    else if (k === '.') { if (!v.includes('.')) v = (v || '0') + '.'; }
+    else {
+      const [i2, dd] = v.split('.');
+      if (dd !== undefined && dd.length >= 2) return;
+      if (dd === undefined && i2.length >= 9) return;
+      v = v === '0' ? k : v + k;
+    }
+    homeAmt = v; render();
+  }
+  else if (a === 'hcat') {
+    const amt = homeAmt; homeAmt = '';
+    if (d.id === 'work') sheet = { type: 'kind', amt: amt };
+    else sheet = { type: 'flow', cat: d.id, kind: 'simple', name: '', items: [], pick: null, amt: amt || '' };
+    render();
+  }
   else if (a === 'cat') {
     if (d.id === 'work') sheet = { type: 'kind' };
     else sheet = { type: 'flow', cat: d.id, kind: 'simple', name: '', items: [], pick: null, amt: '' };
   }
-  else if (a === 'kind') sheet = { type: 'flow', cat: 'work', kind: d.id, name: '', items: [], pick: null, amt: '' };
+  else if (a === 'kind') sheet = { type: 'flow', cat: 'work', kind: d.id, name: '', items: [], pick: null, amt: (sheet && sheet.amt) || '' };
   else if (a === 'qname') sheet.name = d.n;
   else if (a === 'pick') sheet.pick = sheet.pick === d.id ? null : d.id;
   else if (a === 'addItem') { sheet.items.push({ label: sheet.pick, amount: num(sheet.amt) }); sheet.amt = ''; }

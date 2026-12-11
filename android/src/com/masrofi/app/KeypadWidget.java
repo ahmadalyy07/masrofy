@@ -70,6 +70,8 @@ public class KeypadWidget extends AppWidgetProvider {
     return out;
   }
 
+  static boolean dk0(SharedPreferences p) { return "dark".equals(p.getString("theme", "light")); }
+
   static int palIdx(String bg) {
     if (bg != null) for (int i = 0; i < PAL_BG.length; i++) if (PAL_BG[i].equalsIgnoreCase(bg)) return i;
     return 0;
@@ -82,7 +84,7 @@ public class KeypadWidget extends AppWidgetProvider {
     } catch (Throwable t) { return 0x8fb2f2; }
   }
 
-  static void addCats(Context c, RemoteViews v, List<Cat> cs) {
+  static void addCats(Context c, RemoteViews v, List<Cat> cs, boolean dk) {
     boolean more = cs.size() > SLOTS;
     int show = more ? SLOTS - 1 : cs.size();
     RemoteViews row = new RemoteViews(c.getPackageName(), R.layout.w_catrow);
@@ -91,7 +93,8 @@ public class KeypadWidget extends AppWidgetProvider {
       Cat k = cs.get(i);
       RemoteViews b = new RemoteViews(c.getPackageName(), R.layout.w_catbtn);
       b.setTextViewText(R.id.catb, k.name);
-      b.setTextColor(R.id.catb, 0xFF000000 | parseHex(k.bg));
+      b.setInt(R.id.catb, "setBackgroundResource", dk ? R.drawable.w_catpd : R.drawable.w_catp);
+      b.setTextColor(R.id.catb, dk ? 0xFFF5F0E8 : 0xFF1F1C18);
       b.setOnClickPendingIntent(R.id.catb, pi(c, 200 + i, "com.masrofi.app.CAT", "cat", k.id));
       row.addView(R.id.rowline, b);
       filled++;
@@ -99,7 +102,7 @@ public class KeypadWidget extends AppWidgetProvider {
     if (more) {
       RemoteViews b = new RemoteViews(c.getPackageName(), R.layout.w_catbtn);
       b.setTextViewText(R.id.catb, "المزيد");
-      b.setTextColor(R.id.catb, 0xFF9FB0CC);
+      b.setTextColor(R.id.catb, dk ? 0xFFA79C8E : 0xFF6B6259);
       b.setOnClickPendingIntent(R.id.catb, PendingIntent.getActivity(c, 299, new Intent(c, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
       row.addView(R.id.rowline, b);
       filled++;
@@ -125,6 +128,9 @@ public class KeypadWidget extends AppWidgetProvider {
     String a = p.getString("kamt", "");
     v.setTextViewText(R.id.disp, (a.isEmpty() ? "0" : a) + " ج.م");
     v.setTextViewText(R.id.status, p.getString("kstat", "اكتب المبلغ واختار القسم"));
+    v.setTextColor(R.id.status, dk0(p) ? 0xFFA79C8E : 0xFF6B6259);
+    v.setTextColor(R.id.disp, dk0(p) ? 0xFFF5F0E8 : 0xFF1F1C18);
+    v.setFloat(R.id.wm, "setAlpha", dk0(p) ? 0.10f : 0.05f);
     for (int d = 0; d < 10; d++) v.setOnClickPendingIntent(KID[d], pi(c, 100 + d, "com.masrofi.app.KEY", "k", String.valueOf(d)));
     v.setOnClickPendingIntent(R.id.kdot, pi(c, 110, "com.masrofi.app.KEY", "k", "."));
     v.setOnClickPendingIntent(R.id.kdel, pi(c, 111, "com.masrofi.app.KEY", "k", "del"));
@@ -137,11 +143,11 @@ public class KeypadWidget extends AppWidgetProvider {
     int[] ks = {R.id.k0,R.id.k1,R.id.k2,R.id.k3,R.id.k4,R.id.k5,R.id.k6,R.id.k7,R.id.k8,R.id.k9,R.id.kdot,R.id.kdel};
     for (int kk : ks) {
       v.setInt(kk, "setBackgroundResource", dk ? R.drawable.w_glass_key_dark : R.drawable.w_glass_key);
-      v.setTextColor(kk, 0xFFF2F6FF);
+      v.setTextColor(kk, dk ? 0xFFF5F0E8 : 0xFF1F1C18);
       v.setTextViewTextSize(kk, TypedValue.COMPLEX_UNIT_SP, kt);
     }
 
-    addCats(c, v, cats(c));
+    addCats(c, v, cats(c), dk);
     v.setViewVisibility(R.id.catsgrid, dn == 0 ? View.GONE : View.VISIBLE);
     v.setViewVisibility(R.id.status, dn == 0 ? View.GONE : View.VISIBLE);
 
