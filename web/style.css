@@ -388,3 +388,12 @@ body{background:#F1EDE6 fixed;color:var(--ink)}
 .hchip{flex:1 0 auto;min-width:0;height:52px;padding:0 14px;border-radius:16px;font-size:15px;font-weight:700;color:var(--ink);white-space:nowrap}
 .hchip:active,.hchip.on{background:#2F6B4F;color:#fff;box-shadow:none}
 .screen.home .wallet{margin-bottom:0}
+
+.screen.home{display:flex;flex-direction:column}
+.screen.home .wallet{flex:none}
+.screen.home .hpad{flex:1 1 auto;min-height:0;grid-template-rows:repeat(4,minmax(58px,1fr))}
+.screen.home .hkey{height:100%}
+.screen.home .hchips{flex:none}
+.tabs .tab.on,.tabs .tab.on i{color:#2F6B4F}
+.tabs .tab i{filter:grayscale(1) opacity(.6)}
+.tabs .tab.on i{filter:none}

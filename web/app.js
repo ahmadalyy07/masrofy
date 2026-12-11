@@ -101,7 +101,7 @@ const avaHtml = () => {
 let S = load(); if (!S.archive) S.archive = [];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} try { if (window.__sync) window.__sync.changed(); } catch (e) {} };
 let reveal = false, lastTap = 0, upd = null;
-let homeAmt = '';
+let homeAmt = '', homeCat = null;
 let tab = 'home', sheet = null, shown = null, openCat = null, openItem = null, openArc = null, toastMsg = null, toastTimer = null;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const switchTo = id => {
@@ -155,7 +155,7 @@ const homeView = () => {
       <div class="hint">${typing ? 'اختار القسم تحت' : 'صرفت النهاردة ' + (reveal ? money(todayTotal()) : '***') + ' ج.م · دوس مرتين'}</div>
     </div>
     <div class="hpad">${['1','2','3','4','5','6','7','8','9'].map(k => `<button class="hkey" data-act="hk" data-k="${k}">${k}</button>`).join('')}<button class="hkey fn" data-act="hk" data-k=".">.</button><button class="hkey" data-act="hk" data-k="0">0</button><button class="hkey fn" data-act="hk" data-k="del">⌫</button></div>
-    <div class="hchips">${S.cats.map(c => `<button class="hchip" data-act="hcat" data-id="${c.id}">${esc(c.name)}</button>`).join('')}</div>
+    <div class="hchips">${S.cats.map(c => `<button class="hchip${homeCat === c.id ? ' on' : ''}" data-act="hcat" data-id="${c.id}">${esc(c.name)}</button>`).join('')}</div>
   </div>`;
 };
 
@@ -214,7 +214,7 @@ const expensesView = () => {
     ${pieCard()}
     ${gs.length ? gs.map(g => groupCard(g, 'cur-' + g.id, false)).join('') : `<div class="card"><div class="empty">لسه مفيش مصروفات<br>سجّل أول واحد من الرئيسية</div></div>`}
     ${S.archive.length ? `<div class="sectitle" style="margin-top:26px">الأرشيف</div>${S.archive.map(a => { const open = openArc === a.id;
-      return `<div class="card grp"><button class="grph" data-act="togArc" data-id="${a.id}"><div class="dot" style="background:#dfe3f3">${ic('archive', 20)}</div>
+      return `<div class="card grp"><button class="grph" data-act="togArc" data-id="${a.id}"><div class="dot" style="background:#EFE9DE">${ic('archive', 20)}</div>
       <div class="t"><b>أرشيف شهر ${a.label}</b><span>الإجمالي ${money(a.total)} ج.م · ${cnt(a.expenses.length)}</span></div><i class="chev ${open ? 'up' : ''}">${ic('chev', 16)}</i></button><button class="del arcdel" data-act="delArc" data-id="${a.id}" aria-label="حذف الأرشيف">${ic('trash', 18)}</button>
       ${open ? `<div class="grpb">${catGroups(a.expenses).map(g => groupCard(g, a.id + g.id, a.id)).join('')}</div>` : ''}</div>`; }).join('')}` : ''}
   </div>`;
@@ -236,7 +236,7 @@ const savingsView = () => `<div class="screen"><h1>التحويشة</h1>
   <div class="card sumcard"><div class="sub">إجمالي التحويشة</div><div class="big">${money(savingsTotal())} <small class="sub">ج.م</small></div>
     <div class="acts" style="margin-top:16px"><button class="btn main" data-act="open" data-t="addsav">ضيف للتحويشة</button><button class="btn soft" data-act="withdraw" ${savingsTotal() > 0 ? '' : 'disabled'}>حوّل للمحفظة</button></div></div>
   ${goalCard()}
-  ${S.savings.length ? `<div class="card">${S.savings.map(s => `<div class="item"><div class="dot" style="background:#dcf3ec">${ic(s.amount >= 0 ? 'save' : 'undo', 20)}</div>
+  ${S.savings.length ? `<div class="card">${S.savings.map(s => `<div class="item"><div class="dot" style="background:#E7EFE6">${ic(s.amount >= 0 ? 'save' : 'undo', 20)}</div>
     <div class="t"><b>${esc(s.note)}</b><span>${dateFmt(s.ts)}</span></div><div class="v ${s.amount >= 0 ? 'pos' : ''}">${s.amount >= 0 ? '+' : ''}${money(s.amount)}</div><button class="del" data-act="delSav" data-id="${s.id}" aria-label="حذف">${ic('trash', 18)}</button></div>`).join('')}</div>` : `<div class="card"><div class="empty">التحويشة فاضية<br>دوس + واختار "قبض جديد"</div></div>`}
 </div>`;
 
@@ -286,14 +286,14 @@ const sheetView = () => {
   if (sheet.type === 'sync') body = syncSheet(); else
   if (sheet.type === 'plus') {
     body = `<div class="sheet">${sheetHead('إضافة فلوس')}
-      <button class="opt" data-act="open" data-t="extra"><div class="ic" style="background:#dcf3ec">${ic('spark', 24)}</div><div><b>رزق زيادة</b><span>تتضاف على الي في المحفظة</span></div></button>
-      <button class="opt" data-act="open" data-t="salary"><div class="ic" style="background:#dbe7ff">${ic('cash', 24)}</div><div><b>قبض جديد</b><span>يتحط في المحفظة، والباقي القديم يروح للتحويشة والمصاريف تتأرشف</span></div></button></div>`;
+      <button class="opt" data-act="open" data-t="extra"><div class="ic" style="background:#E7EFE6">${ic('spark', 24)}</div><div><b>رزق زيادة</b><span>تتضاف على الي في المحفظة</span></div></button>
+      <button class="opt" data-act="open" data-t="salary"><div class="ic" style="background:#EFE9DE">${ic('cash', 24)}</div><div><b>قبض جديد</b><span>يتحط في المحفظة، والباقي القديم يروح للتحويشة والمصاريف تتأرشف</span></div></button></div>`;
   } else if (['wallet', 'extra', 'salary', 'withdraw', 'addsav'].includes(sheet.type)) {
     const T = { wallet: ['الي في المحفظة', 'حفظ'], extra: ['رزق زيادة', 'أضف للمحفظة'], salary: ['قبض جديد', 'تأكيد القبض'], withdraw: ['حوّل للمحفظة', 'حوّل'], addsav: ['ضيف للتحويشة', 'أضف'] }[sheet.type];
     const ok = sheet.type === 'wallet' ? sheet.amt !== '' : num(sheet.amt) > 0;
     body = `<div class="sheet">${sheetHead(T[0])}${display(sheet.amt)}${keypad()}<div class="acts"><button class="btn main" data-act="commit" ${ok ? '' : 'disabled'}>${T[1]}</button></div></div>`;
   } else if (sheet.type === 'kind') {
-    body = `<div class="sheet">${sheetHead('شغل')}${KINDS.map(k => `<button class="opt" data-act="kind" data-id="${k.id}"><div class="ic" style="background:#dbe7ff">${ic(k.ic, 24)}</div><div><b>${k.label}</b><span>${k.sub}</span></div></button>`).join('')}</div>`;
+    body = `<div class="sheet">${sheetHead('شغل')}${KINDS.map(k => `<button class="opt" data-act="kind" data-id="${k.id}"><div class="ic" style="background:#EFE9DE">${ic(k.ic, 24)}</div><div><b>${k.label}</b><span>${k.sub}</span></div></button>`).join('')}</div>`;
   } else if (sheet.type === 'flow') {
     const c = catOf(sheet.cat), trip = sheet.kind === 'trip';
     const title = sheet.cat === 'work' ? (trip ? 'مشوار' : 'منتج') : c.name;
@@ -358,7 +358,7 @@ const sheetView = () => {
     body = `<div class="sheet">${sheetHead('الحسابات')}
       <p class="sub" style="font-size:14px;margin:0 4px 14px">كل حساب لوحده: محفظته وتحويشته ومصروفاته وأقسامه. التنقل بينهم مش بيضيّع أي بيانات.</p>
       <div class="card">${ACC.list.map(a => `<div class="item">
-        <div class="dot" style="background:${a.id === cur ? '#c4e8dc' : '#e9edf7'}">${ic('me', 20)}</div>
+        <div class="dot" style="background:${a.id === cur ? '#c4e8dc' : '#EFE9DE'}">${ic('me', 20)}</div>
         <div class="t" data-act="acctSwitch" data-id="${a.id}"><b>${esc(a.name || 'حسابي')}</b><span>${a.id === cur ? 'الحساب الحالي' : 'دوس للتبديل'}</span></div>
         <button class="del" data-act="acctRen" data-id="${a.id}" aria-label="تعديل">${ic('edit', 18)}</button>
         ${ACC.list.length > 1 ? `<button class="del" data-act="acctDel" data-id="${a.id}" aria-label="حذف">${ic('trash', 18)}</button>` : ''}
@@ -618,7 +618,7 @@ document.addEventListener('click', ev => {
     let l = document.getElementById('darkcss');
     if (dk && !l) { l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'dark.css'; l.id = 'darkcss'; document.head.appendChild(l); }
     if (!dk && l) l.remove();
-    const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dk ? '#0f1626' : '#e9eefc';
+    const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dk ? '#0f1626' : '#F1EDE6';
     try { if (window.Android && window.Android.theme) window.Android.theme(window.__theme); } catch (e) {}
   }
   else if (a === 'syncOpen') sheet = { type: 'sync', show: false };
@@ -685,7 +685,7 @@ document.addEventListener('click', ev => {
     homeAmt = v; render();
   }
   else if (a === 'hcat') {
-    const amt = homeAmt; homeAmt = '';
+    const amt = homeAmt; homeAmt = ''; homeCat = d.id;
     if (d.id === 'work') sheet = { type: 'kind', amt: amt };
     else sheet = { type: 'flow', cat: d.id, kind: 'simple', name: '', items: [], pick: null, amt: amt || '' };
     render();
