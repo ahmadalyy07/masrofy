@@ -69,6 +69,17 @@ _aj = _aj.replace('<div class="sub">صرفت النهاردة ${money(ttot)} ج.
 open('web/app.js', 'w', encoding='utf-8').write(_aj)
 open('web/style.css', 'a').write("\n.hero .amt[data-act=walletTap]{letter-spacing:2px}\n.hero .amt[data-act=walletTap] small{letter-spacing:0}\n")
 
+# ---- muted tile icon colours (approved mockup tones) ----
+_MUTED = "const MUTED = ['#4F7566', '#5C6B80', '#8A6A4B', '#7E6B8A', '#8A7A4B', '#5B6B7E', '#6E7F6A', '#7A5F5F'];\n"
+_aj = open('web/app.js', encoding='utf-8').read()
+if 'const MUTED' not in _aj:
+    _aj = _aj.replace('const cloneCats = () =>', _MUTED + 'const cloneCats = () =>', 1)
+_aj = _aj.replace('<span class="ti" style="color:${c.deep}">',
+                  '<span class="ti" style="color:${MUTED[S.cats.indexOf(c) % MUTED.length]}">')
+_aj = _aj.replace('<i style="width:${Math.max(w, 3)}%;background:${c.deep}"></i>',
+                  '<i style="width:${Math.max(w, 3)}%;background:${MUTED[S.cats.indexOf(c) % MUTED.length]}"></i>')
+open('web/app.js', 'w', encoding='utf-8').write(_aj)
+
 import re,shutil
 A='android/assets/'
 for f in ['index.html','dark.html','style.css','dark.css','app.js','sync.js','icon.svg','moto.png','avatar.jpg','grain2.png','favicon.png','icon-192.png','icon-512.png']:
