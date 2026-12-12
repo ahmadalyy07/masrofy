@@ -103,3 +103,5 @@ body{background:#141719 fixed;color:var(--ink)}
 .c-work .ic,.c-home .ic,.c-me .ic,.c-mom .ic{background:#24292D;color:#6AA9FF}
 .avab,.themebtn{background:#1C2023;border:1px solid #2A2F33;color:var(--ink2)}
 .tabs .tab.on,.tabs .tab.on i{color:#6AA9FF}
+.wallet .plus{background:#24292D;border:1px solid #2A2F33;color:#6AA9FF}
+.wallet .plus span{color:#6AA9FF}

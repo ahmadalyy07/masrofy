@@ -150,6 +150,7 @@ const homeView = () => {
   return `<div class="screen home">
     <div class="hhead"><div class="greet"><button class="avab" data-act="avaOpen" aria-label="صورة الحساب">${avaHtml()}</button><h1>أهلاً${accName() ? ' ' + esc(accName()) : ''}</h1></div><div class="hbtns"><button class="themebtn" data-act="acctOpen" aria-label="الحسابات">${ic('me', 20)}</button><button class="themebtn" data-act="syncOpen" aria-label="مزامنة">${ic('sync', 20)}${syncDot()}</button><button class="themebtn" data-act="theme" aria-label="الوضع">${ic(window.__theme === 'dark' ? 'sun' : 'moon', 20)}</button></div></div>
     <div class="wallet ${!typing && S.wallet < 0 && reveal ? 'neg' : ''}" data-act="walletTap">
+      <button class="plus" data-act="plus" aria-label="إضافة فلوس">${ic('plus', 22)}<span>إضافة</span></button>
       <div class="lbl">${typing ? 'المبلغ اللي بتكتبه' : 'الي في المحفظة'}</div>
       <div class="amt">${typing ? typed(homeAmt) : (reveal ? money(S.wallet) : '*****')}<small>ج.م</small></div>
       <div class="hint">${typing ? 'اختار القسم تحت' : 'صرفت النهاردة ' + (reveal ? money(todayTotal()) : '***') + ' ج.م · دوس مرتين'}</div>
