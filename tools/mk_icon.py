@@ -28,7 +28,7 @@ def build_all():
     open(ax, "w").write('<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n  <background android:drawable="@drawable/ic_launcher_background"/>\n  <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n</adaptive-icon>\n')
     bg = os.path.join(OUT, "android/res/drawable/ic_launcher_background.xml")
     os.makedirs(os.path.dirname(bg), exist_ok=True)
-    open(bg, "w").write('<?xml version="1.0" encoding="utf-8"?>\n<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#00000000"/></shape>\n')
+    open(bg, "w").write('<?xml version="1.0" encoding="utf-8"?>\n<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#FFE8EAEC"/></shape>\n')
     _write("web/icon-192.png", full)
     _write("web/icon-512.png", full)
     _write("web/icon-mask-512.png", mask)
