@@ -73,3 +73,44 @@ if 'themeDkResolve' not in _m:
                     "    super.onConfigurationChanged(nc);\n"
                     "    if (\"system\".equals(getSharedPreferences(\"w\", MODE_PRIVATE).getString(\"theme\", \"light\"))) { BalanceWidget.refreshAll(this); KeypadWidget.refreshAll(this); }\n  }", 1)
 open(_mj, 'w', encoding='utf-8').write(_m)
+
+
+# ---- widget v3 "hero card": black card with serif STASH wordmark, cream/gold keys ----
+import os as _os
+def _wv(n, fill, rad, stroke=None):
+    _s = '<stroke android:width="1dp" android:color="%s"/>' % stroke if stroke else ''
+    _wx(n, '<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="%s"/><corners android:radius="%s"/>%s</shape>' % (fill, rad, _s))
+_wv('w_glass_panel', '#FFEFE8D8', '24dp', '#FFE0D5BE')
+_wv('w_glass_panel_dark', '#FF101310', '24dp', '#FF232823')
+_wv('w_glass_card', '#FF0B0C0D', '19dp')
+_wv('w_glass_card_dark', '#FF0B0C0D', '19dp', '#FF232823')
+_wv('w_glass_key', '#FFFFFDF9', '14dp', '#FFE4DBC7')
+_wv('w_glass_key_dark', '#FF1C211B', '14dp', '#FF2A3029')
+_wv('w_catp', '#00000000', '12dp', '#FFD9CEB6')
+_wv('w_catpd', '#00000000', '12dp', '#FF2A3029')
+_wps = _re.findall(r' d="([^"]+)"', _WM) if '_re' in globals() else re.findall(r' d="([^"]+)"', _WM)
+_vec = ('<?xml version="1.0" encoding="utf-8"?><vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="100dp" android:height="21dp" android:viewportWidth="3402" android:viewportHeight="714">'
+        '<group android:translateY="714" android:scaleY="-1">' +
+        ''.join('<path android:fillColor="#FFF3F0E7" android:strokeColor="#FFF3F0E7" android:strokeWidth="9" android:pathData="%s"/>' % d.strip() for d in _wps) +
+        '</group></vector>')
+open('android/res/drawable/stash_wordmark.xml', 'w', encoding='utf-8').write(_vec)
+if _os.path.exists('android/res/drawable-nodpi/stash_wm.png'): _os.remove('android/res/drawable-nodpi/stash_wm.png')
+
+_lx = open('android/res/layout/widget_keypad.xml', encoding='utf-8').read()
+_lx = _lx.replace('@drawable/stash_wm', '@drawable/stash_wordmark').replace('android:layout_width="64dp" android:layout_height="30dp"', 'android:layout_width="100dp" android:layout_height="22dp"')
+_lx = _lx.replace('android:textSize="22sp"', 'android:textSize="30sp"').replace('android:padding="9dp"', 'android:padding="13dp"')
+_lx = _lx.replace('android:layout_margin="2dp"', 'android:layout_margin="3dp"')
+open('android/res/layout/widget_keypad.xml', 'w', encoding='utf-8').write(_lx)
+
+_k = open(_kj, encoding='utf-8').read()
+_k = _k.replace('v.setTextViewText(R.id.disp, (a.isEmpty() ? "0" : a) + " ج.م");',
+  'android.text.SpannableString ds = new android.text.SpannableString((a.isEmpty() ? "0" : a) + " ج.م"); int ul = ds.length();\n'
+  '    ds.setSpan(new android.text.style.ForegroundColorSpan(0xFFE9C86A), ul - 4, ul, 0); ds.setSpan(new android.text.style.RelativeSizeSpan(0.42f), ul - 4, ul, 0);\n'
+  '    v.setTextViewText(R.id.disp, ds);')
+_k = _k.replace('v.setTextColor(R.id.status, dk ? 0x99FFFFFF : 0x99101626);', 'v.setTextColor(R.id.status, 0xFFB9BDAF);')
+_k = _k.replace('v.setTextColor(R.id.disp, dk ? 0xFFFFFFFF : 0xFF0B0C0D);', 'v.setTextColor(R.id.disp, 0xFFF3F0E7);')
+_k = _k.replace('v.setFloat(R.id.wm, "setAlpha", 0.22f);', 'v.setFloat(R.id.wm, "setAlpha", 1f);')
+_k = _k.replace('v.setTextColor(kk, dk ? 0xFFFFFFFF : 0xFF0B0C0D);', 'v.setTextColor(kk, dk ? 0xFFF3F0E7 : 0xFF1C1B17);')
+_k = _k.replace('    addCats(c, v, cats(c), dk);', '    v.setTextColor(R.id.kdel, dk ? 0xFFE9C86A : 0xFFB98F3E);\n    addCats(c, v, cats(c), dk);', 1)
+_k = _k.replace('b.setTextColor(R.id.catb, dk ? 0xFFFFFFFF : 0xFF0B0C0D);', 'b.setTextColor(R.id.catb, dk ? 0xFFE6E3D8 : 0xFF2B2A25);')
+open(_kj, 'w', encoding='utf-8').write(_k)
