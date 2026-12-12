@@ -40,7 +40,7 @@ jobs:
           export KS_FILE="$RUNNER_TEMP/my.keystore"
           python3 tools/mk_assets.py
           VC=$((100 + GITHUB_RUN_NUMBER))
-          VN="2.0.${GITHUB_RUN_NUMBER}"
+          VN="2.1.$((GITHUB_RUN_NUMBER-101))"
           bash tools/build.sh "$VC" "$VN"
           mkdir -p site
           cp web/* site/
