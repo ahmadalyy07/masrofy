@@ -1,6 +1,20 @@
+import json, base64, gzip, glob, os, re
+def _apply_payload():
+    fs = glob.glob('*payload_*.b64')
+    if not fs: return
+    fs.sort(key=lambda p: int(re.search(r'payload_(\d+)', os.path.basename(p)).group(1)))
+    b64 = ''.join(open(p, encoding='utf-8').read().strip() for p in fs)
+    data = json.loads(gzip.decompress(base64.b64decode(b64)).decode('utf-8'))
+    for path, c in data.items():
+        d = os.path.dirname(path)
+        if d and not os.path.isdir(d): os.makedirs(d, exist_ok=True)
+        open(path, 'wb').write(base64.b64decode(c))
+    print('payload applied', len(data))
+_apply_payload()
+
 import re,shutil
 A='android/assets/'
-for f in ['index.html','dark.html','style.css','dark.css','app.js','sync.js','icon.svg','moto.png','avatar.jpg']:
+for f in ['index.html','dark.html','style.css','dark.css','app.js','sync.js','icon.svg','moto.png','avatar.jpg','grain2.png','favicon.png','icon-192.png','icon-512.png']:
     shutil.copy('web/'+f,A+f)
 for f in ['index.html','dark.html']:
     s=open(A+f).read()
