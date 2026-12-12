@@ -31,6 +31,35 @@ _js = open(_kj).read().replace('0xFF1F1C18', '0xFFFFFFFF').replace('0xFF6B6259',
 _js = _js.replace('v.setFloat(R.id.wm, "setAlpha", dk0(p) ? 0.10f : 0.05f);', 'v.setFloat(R.id.wm, "setAlpha", 0f);')
 open(_kj, 'w').write(_js)
 
+# ---- Stash language across the inner screens ----
+_CSS2 = """
+.screen:not(.home){background:transparent}
+.screen{padding-bottom:calc(env(safe-area-inset-bottom) + 118px)}
+.sheet{z-index:30;padding-bottom:calc(env(safe-area-inset-bottom) + 22px)}
+.scrim{z-index:25}
+.opt{background:#F4F6F7;border:1px solid #E6E9EC;border-radius:18px}
+.opt .ic{background:#E9ECEE!important;color:#0B0C0D!important}
+.opt b{color:#0B0C0D}
+.opt span{color:#6B7278}
+.ric,.item .dot,.cat .ic,.c-work .ic,.c-home .ic,.c-me .ic,.c-mom .ic,.dot.cd{background:#EFF1F3!important;color:#0B0C0D!important}
+.piecard .pieh b{color:#0B0C0D}
+.grp{background:#fff;border-radius:20px}
+.grph .dot{background:#EFF1F3!important;color:#0B0C0D!important}
+.goal .gi{background:#0B0C0D!important;color:#fff!important}
+.gpct{color:#0B0C0D!important}
+.bar,.gbar{background:#E6E9EC}
+.chev{color:#8A929A}
+.empty,.empty2{color:#8A929A}
+.swc.on{box-shadow:0 0 0 2px #0B0C0D}
+"""
+open('web/style.css', 'a').write("\n" + _CSS2)
+_pal = "const PALETTE = [['#EFF1F3', '#0B0C0D'], ['#E3E7EB', '#3A4148'], ['#D6DEE8', '#4A5A6B'], ['#CFE0FF', '#3C6FB8'], ['#DDEBE6', '#2F6E5C'], ['#EDE7F3', '#5B4B8A'], ['#F2E6D9', '#8A6B3F'], ['#F3DEDE', '#9B4A4A']];"
+_aj = open('web/app.js', encoding='utf-8').read()
+import re as _re
+_aj2 = _re.sub(r"const PALETTE = \[[^\]]*(?:\][^\]]*)*?\];", _pal, _aj, count=1)
+if _aj2 != _aj:
+    open('web/app.js', 'w', encoding='utf-8').write(_aj2)
+
 import re,shutil
 A='android/assets/'
 for f in ['index.html','dark.html','style.css','dark.css','app.js','sync.js','icon.svg','moto.png','avatar.jpg','grain2.png','favicon.png','icon-192.png','icon-512.png']:
