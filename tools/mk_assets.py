@@ -118,6 +118,56 @@ if 'android:roundIcon' not in _man:
                         'android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"', 1)
     open('android/AndroidManifest.xml', 'w', encoding='utf-8').write(_man)
 
+# ---- theme setting: System / Dark / Light ----
+_THEME_JS = ('<script>(function(){function ap(){var p="system";try{p=localStorage.getItem("masrofi.theme")||"system"}catch(e){}'
+ 'var d=p==="dark"||(p==="system"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);'
+ 'window.__theme=d?"dark":"light";var l=document.getElementById("darkcss");'
+ 'if(d&&!l){l=document.createElement("link");l.rel="stylesheet";l.href="dark.css";l.id="darkcss";document.head.appendChild(l)}'
+ 'else if(!d&&l){l.remove()}var m=document.querySelector("meta[name=theme-color]");if(m)m.content=d?"#0B0C0D":"#E8EAEC"}'
+ 'window.__themeApply=ap;ap();'
+ 'try{if(window.matchMedia)window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",function(){'
+ 'var p="system";try{p=localStorage.getItem("masrofi.theme")||"system"}catch(e){}if(p==="system"){ap();if(window.__themeRender)window.__themeRender()}})}catch(e){}})();</script>')
+
+_idx = open('web/index.html', encoding='utf-8').read()
+_i = _idx.find('<script>(function(){var t=null;')
+if _i < 0:
+    _i = _idx.find('<script>(function(){')
+_j = _idx.find('</script>', _i) + len('</script>')
+if _i >= 0 and _j > _i:
+    _idx = _idx[:_i] + _THEME_JS + _idx[_j:]
+    open('web/index.html', 'w', encoding='utf-8').write(_idx)
+
+_aj = open('web/app.js', encoding='utf-8').read()
+
+_HELPERS = ("const isDk = () => window.__theme === 'dark';\n"
+            "const themeSel = () => { try { return localStorage.getItem('masrofi.theme') || 'system'; } catch (e) { return 'system'; } };\n"
+            "window.__themeRender = () => { try { render(); } catch (e) {} };\n")
+if 'themeSel' not in _aj:
+    _aj = _aj.replace("const isDk = () => window.__theme === 'dark';\n", _HELPERS, 1)
+
+_s = _aj.find("  if (a === 'theme') {")
+_e = _aj.find("  else if (a === 'syncOpen')")
+if _s > 0 and _e > _s:
+    _NEW = ("  if (a === 'themeSet') {\n"
+            "    const v = d.t || 'system';\n"
+            "    try { localStorage.setItem('masrofi.theme', v); } catch (e) {}\n"
+            "    if (window.__themeApply) window.__themeApply();\n"
+            "    render();\n"
+            "  }\n")
+    _aj = _aj[:_s] + _NEW + _aj[_e:]
+
+_ANCHOR = '<div class="acts" style="margin-top:14px"><button class="btn main" data-act="acctNew">حساب جديد</button></div>'
+_THEME_UI = ('<div class="sectitle" style="margin-top:16px">المظهر</div>'
+             '<div class="chips" style="margin-bottom:8px">'
+             '<button class="chip${themeSel()===\'system\'?\' on\':\'\'}" data-act="themeSet" data-t="system">النظام</button>'
+             '<button class="chip${themeSel()===\'dark\'?\' on\':\'\'}" data-act="themeSet" data-t="dark">غامق</button>'
+             '<button class="chip${themeSel()===\'light\'?\' on\':\'\'}" data-act="themeSet" data-t="light">فاتح</button>'
+             '</div>' + _ANCHOR)
+if 'data-act="themeSet"' not in _aj and _ANCHOR in _aj:
+    _aj = _aj.replace(_ANCHOR, _THEME_UI, 1)
+
+open('web/app.js', 'w', encoding='utf-8').write(_aj)
+
 import re,shutil
 A='android/assets/'
 for f in ['index.html','dark.html','style.css','dark.css','app.js','sync.js','icon.svg','moto.png','avatar.jpg','grain2.png','favicon.png','icon-192.png','icon-512.png']:
