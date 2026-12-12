@@ -16,6 +16,21 @@ _apply_payload()
 _svg = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.62' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='220' height='220' filter='url(%23n)' opacity='0.62'/></svg>\")"
 open('web/style.css','a').write("\nhtml,body{background:#EEF0F2}\nbody::before{background-image:%s;background-size:220px 220px;opacity:.34;mix-blend-mode:multiply}\n" % _svg)
 
+# ---- Stash widget skin (black, same language as the home card) ----
+def _wx(p, xml):
+    open('android/res/drawable/' + p + '.xml', 'w').write('<?xml version="1.0" encoding="utf-8"?>' + xml)
+_SH = '<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="%s"/><corners android:radius="%s"/><stroke android:width="1dp" android:color="#22FFFFFF"/></shape>'
+for _n in ['w_glass_panel', 'w_glass_panel_dark']: _wx(_n, _SH % ('#ff0B0C0D', '22dp'))
+for _n in ['w_glass_card', 'w_glass_card_dark']: _wx(_n, _SH % ('#ff141719', '14dp'))
+for _n in ['w_glass_key', 'w_glass_key_dark']: _wx(_n, _SH % ('#ff1C2023', '12dp'))
+for _n in ['w_catp', 'w_catpd']: _wx(_n, '<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#ff1C2023"/><corners android:radius="10dp"/></shape>')
+for _n in ['w_card', 'w_card_dark']: _wx(_n, _SH % ('#ff0B0C0D', '24dp'))
+for _n in ['w_plus', 'w_plus_dark']: _wx(_n, '<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#ff1C2023"/><corners android:radius="18dp"/></shape>')
+_kj = 'android/src/com/masrofi/app/KeypadWidget.java'
+_js = open(_kj).read().replace('0xFF1F1C18', '0xFFFFFFFF').replace('0xFF6B6259', '0xFF9AA3AB')
+_js = _js.replace('v.setFloat(R.id.wm, "setAlpha", dk0(p) ? 0.10f : 0.05f);', 'v.setFloat(R.id.wm, "setAlpha", 0f);')
+open(_kj, 'w').write(_js)
+
 import re,shutil
 A='android/assets/'
 for f in ['index.html','dark.html','style.css','dark.css','app.js','sync.js','icon.svg','moto.png','avatar.jpg','grain2.png','favicon.png','icon-192.png','icon-512.png']:
