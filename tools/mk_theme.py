@@ -28,6 +28,13 @@ _wx('w_card', _SH_L % ('#FFFDFBF6', '24dp'))
 _wx('w_catp', _SH_L % ('#FFEFEBE2', '10dp'))
 
 # widget java: resolve system + light text colours
+_mj = 'android/src/com/masrofi/app/MainActivity.java'
+_m = open(_mj, encoding='utf-8').read()
+if 'int max = 1024' not in _m:
+    _m = _m.replace('int max = 1400, samp = 1;', 'int max = 1024, samp = 1;', 1)
+    _m = _m.replace('while (bo.size() > 700000 && q > 50)', 'while (bo.size() > 300000 && q > 50)', 1)
+    open(_mj, 'w', encoding='utf-8').write(_m)
+
 _kj = 'android/src/com/masrofi/app/KeypadWidget.java'
 _k = open(_kj, encoding='utf-8').read()
 if 'themeDk(' not in _k:
@@ -442,6 +449,20 @@ const avaHtml = () => {
     return s
 
 _edit('web/app.js', _avatar)
+
+def _photo(s):
+    a = "    sheet = null; toast('اتحفظت الصورة');"
+    assert s.count(a) == 1, s.count(a)
+    return s.replace(a, "    sheet = null; try { localStorage.setItem('masrofi.av', 'photo'); } catch (err) {} toast('اتحفظت الصورة'); render();", 1)
+
+_edit('web/app.js', _photo)
+
+def _splash(s):
+    a = 'setTimeout(kill,1950)'
+    assert s.count(a) == 1, s.count(a)
+    return s.replace(a, 'setTimeout(kill,2350)', 1)
+
+_edit('web/index.html', _splash)
 _edit('web/index.html', lambda s: s.replace('#0B0C0D', '#111022').replace('#E8EAEC','#FAF8FF').replace('#EEF0F2','#FAF8FF').replace('m.content=dk?"#111022":"#FAF8FF"}', 'm.content=dk?"#111022":"#FAF8FF";document.documentElement.dataset.theme=dk?"dark":"light"}'))
 _edit('web/dark.html', lambda s: s.replace('#0f1626','#111022').replace('window.__theme=t;', 'window.__theme=t;document.documentElement.dataset.theme=t;'))
 for _af in ('index.html','dark.html'):
@@ -1924,3 +1945,16 @@ with open("web/style.css", "a", encoding="utf-8") as _ff:
 # --- no entry motion: screens must open instantly (user: no pulse on open) ---
 with open("web/style.css", "a", encoding="utf-8") as _f2:
     _f2.write("\n.screen.enter{animation:none!important}\n.screen.enter>*{animation:none!important}\n")
+    _f2.write("""
+/* launch: longer, smoother splash */
+#splash .spic{animation-duration:.85s!important}
+#splash .spwm g g{animation-duration:.8s!important}
+#splash .spwm g g:nth-child(1){animation-delay:.18s!important}
+#splash .spwm g g:nth-child(2){animation-delay:.26s!important}
+#splash .spwm g g:nth-child(3){animation-delay:.34s!important}
+#splash .spwm g g:nth-child(4){animation-delay:.42s!important}
+#splash .spwm g g:nth-child(5){animation-delay:.50s!important}
+#splash .spline{animation-duration:.62s!important;animation-delay:1.12s!important}
+#splash{animation:spout .6s ease 1.78s forwards!important}
+#splash.spskip{animation:spout .2s ease forwards!important}
+""")
