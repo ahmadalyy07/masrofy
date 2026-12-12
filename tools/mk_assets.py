@@ -111,6 +111,13 @@ _SPCSS = ('\n#splash{position:fixed;inset:0;z-index:9999;background:#0B0C0D;disp
  '@media (prefers-reduced-motion: reduce){#splash{display:none}}\n')
 open('web/style.css', 'a').write(_SPCSS)
 
+# ---- round icon points at the same transparent artwork ----
+_man = open('android/AndroidManifest.xml', encoding='utf-8').read()
+if 'android:roundIcon' not in _man:
+    _man = _man.replace('android:icon="@mipmap/ic_launcher"',
+                        'android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"', 1)
+    open('android/AndroidManifest.xml', 'w', encoding='utf-8').write(_man)
+
 import re,shutil
 A='android/assets/'
 for f in ['index.html','dark.html','style.css','dark.css','app.js','sync.js','icon.svg','moto.png','avatar.jpg','grain2.png','favicon.png','icon-192.png','icon-512.png']:
