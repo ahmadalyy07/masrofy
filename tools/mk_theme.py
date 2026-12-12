@@ -247,35 +247,3 @@ if 'public void haptic(' not in _m:
       '        } catch (Throwable t) {} } });\n'
       '      }\n' + _anchor, 1)
 open(_mj, 'w', encoding='utf-8').write(_m)
-
-# ---- glass layer (sheets, tab bar, primary buttons). Off with localStorage masrofi.glass = "0" ----
-_GL = r'''
-@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-html.glass .sheet{background:linear-gradient(180deg,rgba(255,255,255,.6) 0,rgba(255,255,255,0) 42%),rgba(250,247,240,.82);-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);border:1px solid rgba(255,255,255,.65);border-bottom:0;box-shadow:0 -14px 44px rgba(20,20,20,.16),inset 0 1px 0 rgba(255,255,255,.95)}
-html.glass .scrim{-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
-html.glass .tabs{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 55%),rgba(11,12,13,.88);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border:1px solid rgba(255,255,255,.16);box-shadow:0 14px 34px -10px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.28)}
-}
-html.glass .tabs .tab i{color:#A9ABA6}
-html.glass .tabs .tab.on i{color:#FFFFFF}
-html.glass .btn.main:not([disabled]),html.glass .btn.ok:not([disabled]),html.glass .esb{background:linear-gradient(180deg,#303236 0,#0B0C0D 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 0 0 1px rgba(255,255,255,.06),0 10px 20px -10px rgba(0,0,0,.55)}
-html.glass .hero .btn.in{background:linear-gradient(180deg,#FFFFFF 0,#E9E6DE 100%);box-shadow:inset 0 1px 0 #fff,0 8px 18px -10px rgba(255,255,255,.35)}
-html.glass .hero .btn.out{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04));border-color:rgba(255,255,255,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
-'''
-_GD = r'''
-@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-html.glass .sheet{background:linear-gradient(180deg,rgba(243,240,231,.10) 0,rgba(243,240,231,0) 40%),rgba(22,26,21,.80);border:1px solid rgba(243,240,231,.16);border-bottom:0;box-shadow:0 -16px 50px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.14)}
-html.glass .tabs{background:linear-gradient(180deg,rgba(243,240,231,.14),rgba(243,240,231,0) 55%),rgba(24,28,22,.68);border:1px solid rgba(243,240,231,.14);box-shadow:0 14px 34px -10px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.16)}
-}
-html.glass .tabs .tab i{color:#8D9387}
-html.glass .tabs .tab.on i{color:#101310}
-html.glass .btn.main:not([disabled]),html.glass .esb{background:linear-gradient(180deg,#FBF9F3 0,#E4DFD0 100%);color:#101310;box-shadow:inset 0 1px 0 #fff,0 10px 20px -12px rgba(0,0,0,.9)}
-html.glass .btn.ok:not([disabled]){background:linear-gradient(180deg,#262C24 0,#1A1F19 100%);color:#F3F0E7;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(243,240,231,.14)}
-'''
-open('web/style.css', 'a', encoding='utf-8').write(_GL)
-open('web/dark.css', 'a', encoding='utf-8').write(_GD)
-_ih = open('web/index.html', encoding='utf-8').read()
-if 'classList.add("glass")' not in _ih:
-    _bt = 'window.__theme=dk?"dark":"light";'
-    assert _bt in _ih
-    _ih = _ih.replace(_bt, _bt + 'try{if(localStorage.getItem("masrofi.glass")!=="0")document.documentElement.classList.add("glass")}catch(e){}', 1)
-open('web/index.html', 'w', encoding='utf-8').write(_ih)
