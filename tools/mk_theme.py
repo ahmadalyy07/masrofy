@@ -114,3 +114,44 @@ _k = _k.replace('v.setTextColor(kk, dk ? 0xFFFFFFFF : 0xFF0B0C0D);', 'v.setTextC
 _k = _k.replace('    addCats(c, v, cats(c), dk);', '    v.setTextColor(R.id.kdel, dk ? 0xFFE9C86A : 0xFFB98F3E);\n    addCats(c, v, cats(c), dk);', 1)
 _k = _k.replace('b.setTextColor(R.id.catb, dk ? 0xFFFFFFFF : 0xFF0B0C0D);', 'b.setTextColor(R.id.catb, dk ? 0xFFE6E3D8 : 0xFF2B2A25);')
 open(_kj, 'w', encoding='utf-8').write(_k)
+
+# ---- widget theme: its own setting (System default), independent of the app theme ----
+_k = open(_kj, encoding='utf-8').read()
+_old = '  static boolean themeDk(Context c, SharedPreferences p) {\n    String t = p.getString("theme", "light");'
+assert _old in _k
+_k = _k.replace(_old, '  static boolean themeDk(Context c, SharedPreferences p) {\n    String t = p.getString("wtheme", "system");', 1)
+open(_kj, 'w', encoding='utf-8').write(_k)
+
+_m = open(_mj, encoding='utf-8').read()
+if 'public void wtheme(' not in _m:
+    _anchor = '      @JavascriptInterface public String updateInfo()'
+    assert _anchor in _m
+    _m = _m.replace(_anchor,
+      '      @JavascriptInterface public void wtheme(final String t) {\n'
+      '        String v = ("dark".equals(t) || "light".equals(t)) ? t : "system";\n'
+      '        getSharedPreferences("w", MODE_PRIVATE).edit().putString("wtheme", v).apply();\n'
+      '        runOnUiThread(new Runnable() { public void run() { BalanceWidget.refreshAll(MainActivity.this); KeypadWidget.refreshAll(MainActivity.this); } });\n'
+      '      }\n' + _anchor, 1)
+    _o2 = '.getString("theme", "light"))) { BalanceWidget.refreshAll(this)'
+    assert _o2 in _m
+    _m = _m.replace(_o2, '.getString("wtheme", "system"))) { BalanceWidget.refreshAll(this)', 1)
+open(_mj, 'w', encoding='utf-8').write(_m)
+
+_aj = open('web/app.js', encoding='utf-8').read()
+if 'function wthemeBar(' not in _aj:
+    _fn = ('function wthemeBar(){var p=(window.__wthemePref||"system");var L=[["system","النظام"],["dark","غامق"],["light","فاتح"]];\n'
+           'return \'<div class="themebar"><b>الويدجت</b><div class="seg">\'+L.map(function(x){return \'<button class="thm\'+(x[0]===p?\' on\':\'\')+\'" data-act="wthemeSet" data-v="\'+x[0]+\'">\'+x[1]+\'</button>\'}).join(\'\')+\'</div></div>\'}\n'
+           '(function(){var p="system";try{p=localStorage.getItem("masrofi.wtheme")||"system"}catch(e){}if(p!=="dark"&&p!=="light")p="system";window.__wthemePref=p;\n'
+           'window.__setWTheme=function(v){if(v!=="dark"&&v!=="light")v="system";window.__wthemePref=v;try{localStorage.setItem("masrofi.wtheme",v)}catch(e){}try{if(window.Android&&window.Android.wtheme)window.Android.wtheme(v)}catch(e){}}})();\n')
+    assert 'function themeBar(){' in _aj
+    _aj = _aj.replace('function themeBar(){', _fn + 'function themeBar(){', 1)
+    assert '${themeBar()}' in _aj
+    _aj = _aj.replace('${themeBar()}', '${themeBar()}${wthemeBar()}', 1)
+    _h = "  if (a === 'themeSet') {"
+    assert _h in _aj
+    _aj = _aj.replace(_h, "  if (a === 'wthemeSet') { window.__setWTheme(d.v || 'system'); render(); return; }\n" + _h, 1)
+    _r = "\nrender();\nwindow.__day();\n})();"
+    assert _r in _aj
+    _aj = _aj.replace(_r, "\ntry { if (window.Android && window.Android.wtheme) window.Android.wtheme(window.__wthemePref || 'system'); } catch (e) {}" + _r, 1)
+    open('web/app.js', 'w', encoding='utf-8').write(_aj)
+open('web/style.css', 'a').write('\n.themebar+.themebar{margin-top:-6px}\n')
