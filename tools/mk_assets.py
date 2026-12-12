@@ -12,6 +12,10 @@ def _apply_payload():
     print('payload applied', len(data))
 _apply_payload()
 
+# coarse visible grain on the light page
+_svg = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='180' height='180' filter='url(%23n)' opacity='0.55'/></svg>\")"
+open('web/style.css','a').write("\nbody::before{background-image:%s;background-size:180px 180px;opacity:.20;mix-blend-mode:multiply}\n" % _svg)
+
 import re,shutil
 A='android/assets/'
 for f in ['index.html','dark.html','style.css','dark.css','app.js','sync.js','icon.svg','moto.png','avatar.jpg','grain2.png','favicon.png','icon-192.png','icon-512.png']:
