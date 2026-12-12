@@ -86,28 +86,10 @@ _sys.path.insert(0, 'tools')
 import mk_icon as _mk
 _mk.OUT = '.'
 _mk.build_all()
-_SVG = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
- '<defs><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12633F"/><stop offset="1" stop-color="#0A3D28"/></linearGradient>'
- '<linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFEFB6"/><stop offset="1" stop-color="#D8A93C"/></linearGradient></defs>'
- '<rect width="100" height="100" fill="#06110C"/>'
- '<rect x="11" y="21" width="78" height="18" rx="9" fill="#0B4229"/>'
- '<circle cx="50" cy="30" r="15" fill="url(#c)"/><circle cx="50" cy="30" r="10.2" fill="none" stroke="#C79A31" stroke-width="1.6"/>'
- '<rect x="9" y="30" width="82" height="56" rx="9" fill="url(#w)"/>'
- '<rect x="14.5" y="35.5" width="71" height="45" rx="6.5" fill="none" stroke="#E9C86A" stroke-width="1.7" stroke-dasharray="4.2 3.4" stroke-linecap="round"/>'
- '<path d="M58 37.5 C43 35.5 43.5 52 52 52 C60.5 52 60.4 70 44.8 70.6" fill="none" stroke="#E9C86A" stroke-width="1.9" stroke-dasharray="4.2 3.4" stroke-linecap="round"/></svg>')
-open('web/icon.svg', 'w').write(_SVG)
+
 
 # ---- splash animation on open ----
-_SPLASH = ('<div id="splash" aria-hidden="true">'
- '<svg id="spicon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">'
- '<defs><linearGradient id="spw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12633F"/><stop offset="1" stop-color="#0A3D28"/></linearGradient>'
- '<linearGradient id="spc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFEFB6"/><stop offset="1" stop-color="#D8A93C"/></linearGradient></defs>'
- '<g class="sp-flap"><rect x="11" y="21" width="78" height="18" rx="9" fill="#0B4229"/></g>'
- '<g class="sp-coin"><circle cx="50" cy="30" r="15" fill="url(#spc)"/><circle cx="50" cy="30" r="10.2" fill="none" stroke="#C79A31" stroke-width="1.6"/></g>'
- '<g class="sp-body"><rect x="9" y="30" width="82" height="56" rx="9" fill="url(#spw)"/></g>'
- '<g class="sp-stitch"><rect x="14.5" y="35.5" width="71" height="45" rx="6.5" fill="none" stroke="#E9C86A" stroke-width="1.7" stroke-dasharray="4.2 3.4" stroke-linecap="round"/>'
- '<path class="sp-s" d="M58 37.5 C43 35.5 43.5 52 52 52 C60.5 52 60.4 70 44.8 70.6" fill="none" stroke="#E9C86A" stroke-width="1.9" stroke-dasharray="4.2 3.4" stroke-linecap="round"/></g>'
- '</svg></div>'
+_SPLASH = ('<div id="splash" aria-hidden="true"><div id="spin"><img id="spimg" src="icon-192.png" alt=""></div></div>'
  '<script>(function(){var s=document.getElementById("splash");if(!s)return;var gone=false;'
  'function kill(){if(gone)return;gone=true;s.classList.add("skip");setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},220)}'
  's.addEventListener("pointerdown",kill,{passive:true});setTimeout(kill,1330);'
@@ -119,13 +101,12 @@ if 'id="splash"' not in _idx:
 
 _SPCSS = ('\n#splash{position:fixed;inset:0;z-index:9999;background:#0B0C0D;display:grid;place-items:center;animation:spOut .3s ease 1.05s forwards}\n'
  '#splash.skip{animation:spOut .18s ease forwards}\n'
- '#spicon{width:132px;height:132px;overflow:visible}\n'
- '#splash .sp-body,#splash .sp-flap{animation:spSettle .44s cubic-bezier(.22,.9,.28,1) both}\n'
- '#splash .sp-coin{animation:spRise .5s cubic-bezier(.2,.85,.25,1) .14s both}\n'
- '#splash .sp-stitch{animation:spStitch .52s ease .38s both}\n'
- '@keyframes spSettle{from{opacity:0;transform:scale(.86) translateY(6px)}to{opacity:1;transform:none}}\n'
- '@keyframes spRise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}\n'
- '@keyframes spStitch{from{clip-path:inset(0 0 100% 0);opacity:.25}to{clip-path:inset(0 0 -10% 0);opacity:1}}\n'
+ '#spin{width:132px;height:132px;border-radius:30px;overflow:hidden;position:relative;animation:spSettle .44s cubic-bezier(.22,.9,.28,1) both;box-shadow:0 26px 60px -26px rgba(0,0,0,.85)}\n'
+ '#spimg{width:100%;height:100%;display:block;object-fit:cover;animation:spZoom 1.4s ease-out both}\n'
+ '#spin::after{content:"";position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.26) 50%,transparent 60%);animation:spShine .95s ease .30s both}\n'
+ '@keyframes spSettle{from{opacity:0;transform:scale(.90) translateY(8px)}to{opacity:1;transform:none}}\n'
+ '@keyframes spZoom{from{transform:scale(1.07)}to{transform:scale(1)}}\n'
+ '@keyframes spShine{from{transform:translateX(-120%)}to{transform:translateX(120%)}}\n'
  '@keyframes spOut{to{opacity:0;visibility:hidden}}\n'
  '@media (prefers-reduced-motion: reduce){#splash{display:none}}\n')
 open('web/style.css', 'a').write(_SPCSS)
