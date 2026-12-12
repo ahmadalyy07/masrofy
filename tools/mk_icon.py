@@ -6,9 +6,22 @@ def _pillow():
         from PIL import Image
         return Image
     except Exception:
-        subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "pillow"], check=False)
-        from PIL import Image
-        return Image
+        pass
+    attempts = [
+        [sys.executable, "-m", "pip", "install", "--quiet", "--break-system-packages", "pillow"],
+        [sys.executable, "-m", "pip", "install", "--quiet", "--user", "pillow"],
+        [sys.executable, "-m", "pip", "install", "--quiet", "pillow"],
+    ]
+    for cmd in attempts:
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        if r.returncode != 0:
+            sys.stderr.write("pip attempt failed: %s\n%s\n" % (" ".join(cmd[3:]), (r.stderr or "")[-500:]))
+        try:
+            from PIL import Image
+            return Image
+        except Exception:
+            continue
+    raise RuntimeError("Pillow could not be installed; icons cannot be built from the artwork")
 
 Image = _pillow()
 OUT = os.environ.get("STASH_ROOT", ".")
