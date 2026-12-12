@@ -60,6 +60,15 @@ _aj2 = _re.sub(r"const PALETTE = \[[^\]]*(?:\][^\]]*)*?\];", _pal, _aj, count=1)
 if _aj2 != _aj:
     open('web/app.js', 'w', encoding='utf-8').write(_aj2)
 
+# ---- stars back on the balance (masked until double-tapped), like before 2.0.70 ----
+_aj = open('web/app.js', encoding='utf-8').read()
+_aj = _aj.replace('<div class="amt" data-act="editWallet">${money(S.wallet)}<small>',
+                  '<div class="amt" data-act="walletTap">${reveal ? money(S.wallet) : \'*****\'}<small>')
+_aj = _aj.replace('<div class="sub">صرفت النهاردة ${money(ttot)} ج.م</div>',
+                  '<div class="sub">صرفت النهاردة ${reveal ? money(ttot) : \'***\'} ج.م${reveal ? \'\' : \' · دوس مرتين\'}</div>')
+open('web/app.js', 'w', encoding='utf-8').write(_aj)
+open('web/style.css', 'a').write("\n.hero .amt[data-act=walletTap]{letter-spacing:2px}\n.hero .amt[data-act=walletTap] small{letter-spacing:0}\n")
+
 import re,shutil
 A='android/assets/'
 for f in ['index.html','dark.html','style.css','dark.css','app.js','sync.js','icon.svg','moto.png','avatar.jpg','grain2.png','favicon.png','icon-192.png','icon-512.png']:
