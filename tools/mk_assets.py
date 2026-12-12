@@ -143,6 +143,8 @@ open('web/app.js', 'w', encoding='utf-8').write(_aj)
 
 
 
+
+exec(open('tools/mk_theme.py', encoding='utf-8').read())
 import re,shutil
 A='android/assets/'
 for f in ['index.html','dark.html','style.css','dark.css','app.js','sync.js','icon.svg','moto.png','avatar.jpg','grain2.png','favicon.png','icon-192.png','icon-512.png']:
