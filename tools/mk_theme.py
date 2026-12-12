@@ -10,7 +10,7 @@ _aj = open('web/app.js', encoding='utf-8').read()
 if 'function themeBar(' not in _aj:
     _aj = _aj.replace('const isDk = () => window.__theme === \'dark\';',
                       'const isDk = () => window.__theme === \'dark\';' + '\nfunction themeBar(){var p=(window.__themePref||"light");var L=[["system","النظام"],["dark","غامق"],["light","فاتح"]];\nreturn \'<div class="themebar"><b>المظهر</b><div class="seg">\'+L.map(function(x){return \'<button class="thm\'+(x[0]===p?\' on\':\'\')+\'" data-act="themeSet" data-v="\'+x[0]+\'">\'+x[1]+\'</button>\'}).join(\'\')+\'</div></div>\'}\n', 1)
-if 'themeSet' not in _aj:
+if "a === 'themeSet'" not in _aj:
     _aj = _aj.replace("  if (a === 'theme') {",
                       "  if (a === 'themeSet') { window.__setTheme(d.v || 'light'); render(); return; }\n  if (a === 'theme') {", 1)
 _aj = re.sub(r'(<div class="wm-mini">.*?</svg></div>)', lambda m: m.group(1) + '${themeBar()}', _aj, count=1, flags=re.S)
