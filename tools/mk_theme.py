@@ -410,8 +410,10 @@ _CU = r"""
     idleTimer = setTimeout(() => { const c = document.querySelector('.screen.home.scrolling'); if (c) c.classList.remove('scrolling'); }, 140);
   }, { passive: true, capture: true });
 
-  new MutationObserver(tick).observe(document.body, { subtree: true, childList: true, characterData: true });
-  tick();
+  let tickPend = 0;
+  const scheduleTick = () => { if (tickPend) return; tickPend = requestAnimationFrame(() => { tickPend = 0; tick(); }); };
+  new MutationObserver(scheduleTick).observe(document.body, { subtree: true, childList: true, characterData: true });
+  scheduleTick();
 })();
 """
 
@@ -1966,7 +1968,9 @@ with open("web/style.css", "a", encoding="utf-8") as _f2:
 /* perf: no live blur or blend, static hero overlay, cheap paint */
 .tabs,.updbar,.sheet,.scrim,.es,.card,.opt,.themebar,.tile{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .hero::before{animation:none!important;transform:none!important;will-change:auto!important}
-#splash .spgrn{mix-blend-mode:normal!important;opacity:.04!important}
+#splash .spgrn{display:none!important}
+#splash .spic{filter:none!important}
+#splash{background:linear-gradient(180deg,#2a2545 0%,#171532 55%,#0b0a1c 100%)!important}
 .tabs,.updbar{box-shadow:0 2px 10px rgba(21,16,50,.10)!important}
 """)
     _f2.write("""
