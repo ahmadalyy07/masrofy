@@ -1991,10 +1991,21 @@ with open("web/style.css", "a", encoding="utf-8") as _f2:
 # --- remove the update-notes UI (markup + styles) ---
 import re as _r2
 _a = open("web/app.js", encoding="utf-8").read()
-_a = _r2.sub(r"const updBanner = \(\) => [^\n]*\n", "const updBanner = () => '';\n", _a, count=1)
+_MARK = r"""const updBanner = () => !upd ? '' : (upd.busy ? '<div class="updmark busy" aria-hidden="true"><i class="updspin"></i></div>' : '<button class="updmark" data-act="doUpdate" aria-label=""><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11.5"/><path d="M6.5 10.5 12 16l5.5-5.5"/><path d="M4.5 20.5h15"/></svg></button>');
+"""
+_a = _r2.sub(r"const updBanner = \(\) => [^\n]*\n", lambda m: _MARK, _a, count=1)
+_a = _a.replace("upd.busy = true; window.Android.installUpdate();", "upd.busy = true; render(); window.Android.installUpdate();", 1)
 open("web/app.js", "w", encoding="utf-8").write(_a)
 _c = open("web/style.css", encoding="utf-8").read()
 _c = "\n".join(_l for _l in _c.split("\n") if not _l.lstrip().startswith(".updbar"))
+_c += """
+/* silent update mark: one icon, no words */
+.updmark{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom) + 80px);width:42px;height:42px;border-radius:999px;display:grid;place-items:center;background:var(--primary);color:#fff;border:0;padding:0;z-index:8;box-shadow:0 8px 20px rgba(21,16,50,.38)}
+.updmark:active{transform:scale(.94)}
+.updmark.busy{background:var(--as);color:var(--accent);box-shadow:none;border:1px solid var(--ar)}
+.updspin{width:17px;height:17px;border-radius:50%;border:2px solid currentColor;border-top-color:transparent;animation:updspin .8s linear infinite;display:block}
+@keyframes updspin{to{transform:rotate(360deg)}}
+"""
 open("web/style.css", "w", encoding="utf-8").write(_c)
 print("update banner removed")
 
